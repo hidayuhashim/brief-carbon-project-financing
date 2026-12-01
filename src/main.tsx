@@ -1,0 +1,97 @@
+import React, {useEffect, useRef, useState} from "react";
+import {createRoot} from "react-dom/client";
+import {blank, example, sections, questions, choices, validate, evaluate, reconcile, type Assessment, type Finding, type FollowUp, type Profile} from "./domain";
+import "./styles.css";
+type Result={snapshot:Assessment;findings:Finding[];date:string};
+const steps=["Profile","Readiness","Revenue","Risk","Financing","Review"];
+function App(){
+ const [a,setA]=useState<Assessment>(blank);
+ const [view,setView]=useState<"start"|"form"|"results">("start");
+ const [step,setStep]=useState(0);
+ const [errors,setErrors]=useState<Record<string,string>>({});
+ const [result,setResult]=useState<Result|null>(null);
+ const [follow,setFollow]=useState<Record<string,FollowUp>>({});
+ const [stale,setStale]=useState(false);
+ const heading=useRef<HTMLHeadingElement>(null);
+ const errorBox=useRef<HTMLDivElement>(null);
+ useEffect(()=>{heading.current?.focus(); window.scrollTo({top:0});},[view,step]);
+ useEffect(()=>{if(Object.keys(errors).length)errorBox.current?.focus();},[errors]);
+ function change(next:Assessment){setA(next);setStale(true);setErrors({});}
+ function profile(key:keyof Profile,value:string){change({...a,profile:{...a.profile,[key]:value}});}
+ function answer(id:string,key:"value"|"note"|"reason",value:string){change({...a,answers:{...a.answers,[id]:{...a.answers[id],[key]:value}}});}
+ function begin(demo:boolean){
+  if((view!=="start"||a.fictional||Object.values(a.profile).some(Boolean)||Object.values(a.answers).some(x=>x.value||x.note||x.reason))&&!window.confirm("Replace this assessment? Your current entries and proposed actions will be cleared."))return;
+  setA(demo?example():blank());setResult(null);setFollow({});setStale(false);setErrors({});setStep(0);setView("form");
+ }
+ function clear(){
+  if(!window.confirm("Clear this assessment and all proposed actions? This cannot be undone."))return;
+  setA(blank());setResult(null);setFollow({});setStale(false);setErrors({});setStep(0);setView("start");
+ }
+ function next(){
+  const e=validate(a,step);setErrors(e);if(!Object.keys(e).length)setStep(step+1);
+ }
+ function generate(){
+  const e=validate(a);setErrors(e);
+  if(Object.keys(e).length)return;
+  const snapshot=structuredClone(a), findings=evaluate(snapshot);
+  setFollow(old=>reconcile(findings,old));setResult({snapshot,findings,date:new Date().toLocaleString()});setStale(false);setView("results");
+ }
+ function field(key:keyof Profile,label:string,options?:string[]){
+  const id="profile-"+key;
+  return <div className="field"><label htmlFor={id}>{label}</label>{options?
+   <select id={id} value={a.profile[key]} onChange={e=>profile(key,e.target.value)} aria-invalid={!!errors[key]} aria-describedby={errors[key]?id+"-error":undefined}><option value="">Select an option</option>{options.map(o=><option key={o}>{o}</option>)}</select>
+   :<input id={id} value={a.profile[key]} onChange={e=>profile(key,e.target.value)} aria-invalid={!!errors[key]} aria-describedby={errors[key]?id+"-error":undefined}/>}
+   {errors[key]&&<small id={id+"-error"} className="error">{errors[key]}</small>}</div>;
+ }
+ function record(data:Assessment){
+  return <div className="answer-record">{questions.map(q=><section key={q.id}><h4>{q.prompt}</h4><p><strong>{data.answers[q.id].value}</strong></p><p>{data.answers[q.id].note||"No supporting evidence recorded."}</p>{data.answers[q.id].value==="Not applicable"&&<p>Applicability explanation: {data.answers[q.id].reason}</p>}{view==="form"&&<button className="link" onClick={()=>{setErrors({});setStep(q.section+1);}}>Edit answer</button>}</section>)}</div>;
+ }
+ function finding(f:Finding){
+  const entry=follow[f.id]??{action:f.question.action,party:"To be discussed"};
+  return <article key={f.id} className={"finding "+(f.answer.value==="Unknown"?"info":"amber")}>
+   <div className="eyebrow">{f.kind}</div><h4>{f.question.prompt}</h4><p>{f.explanation}</p>
+   <p><strong>Recorded answer:</strong> {f.answer.value}</p><p><strong>Evidence:</strong> {f.answer.note||"No supporting evidence recorded."}</p>
+   <small>Question: {f.question.id} · Rule: draft-1/{f.question.id}/{f.answer.value}</small>
+   <div className="field no-print"><label htmlFor={f.id+"-action"}>Proposed next action — for review</label><textarea id={f.id+"-action"} value={entry.action} onChange={e=>setFollow({...follow,[f.id]:{...entry,action:e.target.value}})}/></div>
+   <div className="field no-print"><label htmlFor={f.id+"-party"}>Proposed responsible party</label><input id={f.id+"-party"} value={entry.party} onChange={e=>setFollow({...follow,[f.id]:{...entry,party:e.target.value}})}/></div>
+   <div className="print-only"><p><strong>Proposed next action:</strong> {entry.action}</p><p><strong>Proposed responsible party:</strong> {entry.party}</p></div>
+  </article>;
+ }
+ return <><header><div className="brand-mark" aria-hidden="true">C</div><div><strong>Carbon Financing Diagnostic</strong><span>Draft · For stakeholder validation</span></div><span className="prototype no-print">MVP PROTOTYPE</span></header>
+ <main>
+  <div className="notice no-print"><strong>Session only.</strong> Your entries clear when this page is refreshed or closed. Use anonymised information.</div>
+  {view==="start"?<div className="welcome"><span className="pill">A practical tool for policy research</span><h1 ref={heading} tabIndex={-1}>Understand where carbon project financing stalls.</h1><p className="lead">Bring project evidence together, identify what needs clarification, and prepare a structured discussion with stakeholders.</p><div className="dimension-grid">{sections.map((s,i)=><div key={s}><span>0{i+1}</span><h3>{s}</h3></div>)}</div><div className="actions"><button className="primary" onClick={()=>begin(false)}>Start an assessment →</button><button onClick={()=>begin(true)}>Explore fictional example</button></div><p className="muted">Draft questions and rules for testing. This tool does not certify bankability or determine financing eligibility.</p></div>:<>
+   {view==="form"&&<nav className="progress no-print" aria-label="Assessment progress">{steps.map((s,i)=><span key={s} className={i===step?"active":i<step?"past":""} aria-current={i===step?"step":undefined}><b>{i<step?"✓":i+1}</b>{s}</span>)}</nav>}
+   <div className="title-row"><div><div className="eyebrow">{view==="results"?"Assessment output":step===0?"Start with the context":step===5?"Check before generating":"Dimension "+step+" of 4"}</div><h1 ref={heading} tabIndex={-1}>{view==="results"?"Diagnostic summary":step===0?"Project profile":step===5?"Review your answers":sections[step-1]}</h1></div>{(view==="results"?result?.snapshot.fictional:a.fictional)&&<span className="pill">Fictional example</span>}</div>
+   {Object.keys(errors).length>0&&<div role="alert" ref={errorBox} tabIndex={-1} className="error-summary"><strong>Please review the following:</strong><ul>{Object.entries(errors).map(([key,msg])=><li key={key}>{questions.find(q=>q.id===key)?.prompt??key}: {msg}</li>)}</ul></div>}
+   {view==="form"&&<>
+    {step===0?<section className="card"><p className="muted">Use an anonymised case reference. Required fields are labelled below.</p><div className="form-grid">
+     {field("reference","Case reference (required)")}{field("type","Project type (required)",["Mangrove restoration","Forestry / ecosystem restoration","Waste / methane","Industrial emissions reduction","Other"])}
+     {a.profile.type==="Other"&&field("other","Describe project type (required)")}
+     {field("location","State or location (required)")}{field("stage","Development stage (required)",["Concept","Feasibility","Development / approvals","Implementation","Issuance / operation"])}
+    </div><div className="field"><label htmlFor="obstacle">Known financing obstacle (optional)</label><textarea id="obstacle" placeholder="Briefly describe where progress has stalled, if known." value={a.profile.obstacle} onChange={e=>profile("obstacle",e.target.value)}/></div></section>
+    :step===5?<section className="card"><h2>{a.profile.reference}</h2><p>{a.profile.type==="Other"?a.profile.other:a.profile.type} · {a.profile.location} · {a.profile.stage}</p><p>{a.profile.obstacle||"No financing obstacle recorded."}</p><button className="link" onClick={()=>setStep(0)}>Edit project profile</button>{record(a)}</section>
+    :<><p className="section-intro">Record what is known today. Select <strong>Unknown</strong> when information is unavailable; this is different from reporting a gap.</p>{questions.filter(q=>q.section===step-1).map((q,i)=><fieldset className="card question" key={q.id} aria-describedby={q.id+"-help"+(errors[q.id]?" "+q.id+"-error":"")}><legend><span className="question-number">Question {i+1}</span><span>{q.prompt}</span></legend><p className="muted" id={q.id+"-help"}>{q.help}</p><div className="choices">{choices.map(c=><label key={c} className={a.answers[q.id].value===c?"selected":""}><input type="radio" name={q.id} checked={a.answers[q.id].value===c} onChange={()=>answer(q.id,"value",c)}/>{c}</label>)}</div>
+     {errors[q.id]&&<p className="error" id={q.id+"-error"}>{errors[q.id]}</p>}
+     {a.answers[q.id].value==="Not applicable"&&<div className="field"><label htmlFor={q.id+"-reason"}>Why does this question not apply? (required)</label><textarea id={q.id+"-reason"} value={a.answers[q.id].reason} onChange={e=>answer(q.id,"reason",e.target.value)}/></div>}
+     <div className="field"><label htmlFor={q.id+"-note"}>Evidence note (optional)</label><small id={q.id+"-note-help"}>Record the source, date and relevant details.</small><textarea id={q.id+"-note"} aria-describedby={q.id+"-note-help"} value={a.answers[q.id].note} onChange={e=>answer(q.id,"note",e.target.value)}/></div>
+    </fieldset>)}</>}
+    <div className="bottom-bar no-print"><button onClick={()=>{setErrors({});if(step===0)setView("start");else setStep(step-1);}}>← Back</button>{step<5?<button className="primary" onClick={next}>Continue →</button>:<button className="primary" onClick={generate}>Generate diagnostic summary →</button>}</div>
+    {stale&&result&&<p className="muted no-print">Your inputs have changed. Regenerate the summary before printing.</p>}
+   </>}
+   {view==="results"&&result&&<>
+    <section className="card"><h2>{result.snapshot.profile.reference}</h2><p>{result.snapshot.profile.type==="Other"?result.snapshot.profile.other:result.snapshot.profile.type} · {result.snapshot.profile.location} · {result.snapshot.profile.stage}</p><p>{result.snapshot.profile.obstacle||"No financing obstacle recorded."}</p><small>Generated {result.date} · Questionnaire draft-1 · Rules draft-1</small></section>
+    <div className="notice">This diagnostic organises reported financing gaps for discussion. Findings require stakeholder validation. A reported gap does not establish a cause or a need for government support.</div>
+    <h2>Potential gaps and incomplete elements</h2>
+    {result.findings.every(f=>f.answer.value==="Unknown")&&<p className="card">No potential gaps or incomplete elements were identified from the recorded answers. This does not establish investment readiness. Review missing information below.</p>}
+    {sections.map((s,i)=>{const fs=result.findings.filter(f=>f.question.section===i&&f.answer.value!=="Unknown");return fs.length?<section key={s}><h3>{s}</h3>{fs.map(finding)}</section>:null;})}
+    <h2>Missing information</h2>{result.findings.some(f=>f.answer.value==="Unknown")?result.findings.filter(f=>f.answer.value==="Unknown").map(finding):<p className="card">No Unknown answers were recorded. Answers remain self-reported.</p>}
+    <section className="card"><h2>Complete answer record</h2>{record(result.snapshot)}</section>
+    <div className="bottom-bar no-print"><button onClick={()=>{setErrors({});setStep(5);setView("form");}}>← Edit answers</button><button className="primary" disabled={stale} onClick={()=>window.print()}>Print / Save PDF</button></div>
+   </>}
+   <div className="utility no-print"><button className="link" onClick={()=>begin(true)}>Load fictional example</button><button className="link danger" onClick={clear}>Clear assessment</button></div>
+  </>}
+  <footer>Prototype for capstone research · Draft questions and suggested actions<br/>Enabling Carbon Project Financing to Support Malaysia’s Carbon Market Development.</footer>
+ </main></>;
+}
+createRoot(document.getElementById("root")!).render(<React.StrictMode><App/></React.StrictMode>);

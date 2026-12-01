@@ -1,0 +1,46 @@
+# Ticket: complete clickable assessment mockup
+
+Status: Draft implementation; independent ticket and code review pending.
+
+## Outcome
+A policy officer can explore a fictional case or enter an anonymised case, move through four diagnostic dimensions, review inputs, and print a transparent summary.
+
+## Acceptance criteria
+- Start offers blank assessment and a clearly labelled fictional example.
+- Profile requires reference, type, location and stage; Other requires a description.
+- Each question has five options, an optional evidence note, and a required Not applicable explanation.
+- Blank answers prevent continuation; Unknown remains a valid explicit answer.
+- Back and forward navigation preserve inputs.
+- Review offers edits before generation.
+- Results separate potential gaps, incomplete elements and missing information.
+- Each finding displays its answer, evidence and rule identifier.
+- Proposed actions and parties can be edited and appear in print.
+- No-gap and all-Unknown cases explain the limits of the output.
+- Inputs changed after generation require regeneration before results can be printed.
+- Clearing or replacing work requires confirmation.
+- Mobile, keyboard and print journeys remain readable.
+- Type checking, build and diagnostic tests pass.
+- A different model reviews the raw diff and ticket; findings are resolved.
+- Generate and commit a dependency lockfile before merge.
+
+## Out of scope
+Accounts, databases, uploads, AI, live prices, financial scores, matching, transactions and production deployment.
+
+## Data touched
+Browser memory only. Public source contains fictional demonstration data only.
+
+## Risks
+Draft questions may mislead unless clearly labelled. Refresh clears work. Self-reported answers cannot establish confirmed barriers, causes, eligibility or policy failures.
+
+## Manual checks before merge
+1. Open a blank assessment; trigger profile validation, then complete it.
+2. Trigger blank-answer and Not applicable explanation errors.
+3. Navigate backwards and forwards; verify notes remain.
+4. Load the fictional example, confirming replacement, and generate results.
+5. Change a finding to Yes and regenerate; verify it and its old action disappear.
+6. Test all Yes, all Unknown and Not applicable cases.
+7. Edit actions and responsible parties; verify print preview includes full text.
+8. Test a narrow viewport, keyboard focus and clear/cancel behaviour.
+
+## Current evidence
+Source pushed for review. Runtime, browser, production build, automated execution and independent model review remain pending because no usable execution environment was available.
