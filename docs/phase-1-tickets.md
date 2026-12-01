@@ -35,14 +35,14 @@ Each implementation ticket targets one focused session (roughly under an hour wh
 
 ## P1-01 — Agree the pilot questionnaire and rule wording
 
-**Baseline:** Draft; user decisions required.  
+**Baseline:** Specification drafted on `docs/ticket-01-questionnaire`; concrete wording/limits and independent review pending. See `questionnaire-spec.md`.  
 **Dependencies:** None.  
 **Outcome:** The officer has one explicit pilot questionnaire to approve.
 
 ### Acceptance criteria
 
-- [ ] List every question with a stable ID, dimension, evidence prompt, five answers, interpretation and suggested action.
-- [ ] Review the existing 11 questions; identify any compound questions and either split them or record why they remain usable.
+- [x] List every question with a stable ID, dimension, evidence prompt, five answers, interpretation and suggested action. See questionnaire-spec.md (14 questions).
+- [x] Review the existing 11 questions; identify any compound questions and either split them or record why they remain usable. Rights, methodology and funding questions split; retained aggregates justified in the specification.
 - [ ] Record officer agreement for pilot use; label stakeholder validation as pending rather than claiming the method is proven.
 - [ ] Agree profile options and practical field-length limits.
 
