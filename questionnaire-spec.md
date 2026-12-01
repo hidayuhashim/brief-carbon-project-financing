@@ -326,3 +326,15 @@ Review selected anonymised cases with the officer and seek developer/financier f
 | Implementation/deployment of this specification | Not part of Ticket 01; current application unchanged |
 
 The specification deliverable is officer-approved. Independent review remains outstanding, so the overall review gate is not complete. Next handoff: the independent reviewer examines this file, the actual brief, architecture, system design and tickets under Ticket 02. Ticket 03 implements the reviewed configuration. Do not ask the officer to reapprove unchanged wording or limits.
+
+## 13. Builder verification — 1 December 2026
+
+Resumed from commit `07df13a` on `docs/ticket-01-questionnaire`. Structural checks passed for:
+
+- 14 unique, ordered question IDs across the agreed dimension counts: 5 readiness, 3 revenue, 2 risk allocation and 4 financing structure.
+- Every question's wording, evidence prompt, interpretation, suggested follow-up, legacy mapping, response-contract reference and versioned rule family.
+- The five response meanings and separate blank-response handling.
+- Mapping of all 11 legacy question IDs, including the three split questions.
+- A documentation-only diff against `feat/clickable-mockup`: `questionnaire-spec.md` and `docs/phase-1-tickets.md` only.
+
+These are builder completeness checks, not an independent review or methodological validation. No runtime tests were run because application files are unchanged. Officer approval remains recorded; independent review and stakeholder validation remain pending. The application still uses the original 11-question configuration until P1-03.
