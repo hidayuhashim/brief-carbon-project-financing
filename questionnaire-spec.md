@@ -2,9 +2,9 @@
 
 **Capstone:** Enabling Carbon Project Financing to Support Malaysia’s Carbon Market Development.  
 **Specification:** pilot-draft-2.  
-**Status:** Specification drafted for officer and independent review; not implemented, independently reviewed or stakeholder-validated.  
+**Status:** Officer-approved for pilot implementation on 1 December 2026; independent review and stakeholder validation pending; not yet implemented.  
 **Scope:** Phase 1 session-only MVP, consistent with the existing brief.  
-**Authority:** User agreed to proceed with Ticket 01 and the proposed specification approach. That authorises drafting; it does not establish approval of previously unseen wording or limits.
+**Authority:** After receiving the drafted specification in PR #2, the user stated “Approved. Start build of ticket 1.” on 1 December 2026. This records officer approval of the pilot specification, including its wording, profile options and proposed limits. It does not constitute independent review or stakeholder validation.
 
 ## 1. Purpose and completion boundary
 
@@ -12,7 +12,7 @@ The officer records what is known for one project and generates a transparent di
 
 The existing brief remains the scope authority. No new screens, accounts, storage, uploads, scoring, AI, financial modelling or institutional assignments are introduced. Every question has the same five responses and an optional evidence note. Not applicable requires an explanation.
 
-This document completes the specification work for Ticket 01. Closure still requires officer agreement on the concrete wording and limits, and the independent review required by the project workflow. Ticket 02 reviews design alignment; Ticket 03 implements the reviewed configuration. The deployed prototype continues to use its existing 11 questions until then.
+This document completes the specification work for Ticket 01. Officer agreement on the concrete wording and limits is recorded. Independent review required by the project workflow remains outstanding. Ticket 02 reviews design alignment; Ticket 03 implements the reviewed configuration. The deployed prototype continues to use its existing 11 questions until then.
 
 ## 2. Instructions shown to the assessor
 
@@ -319,10 +319,10 @@ Review selected anonymised cases with the officer and seek developer/financier f
 | --- | --- |
 | Existing brief and session-only Phase 1 scope | Agreed in conversation |
 | Authority to draft Ticket 01 using the proposed approach | Confirmed by user |
-| 14-question wording and matrix | Draft produced; officer review pending |
-| Profile options and numeric limits | Concrete proposal produced; officer review pending |
+| 14-question wording and matrix | Officer-approved for pilot implementation, 1 December 2026 |
+| Profile options and numeric limits | Officer-approved for pilot implementation, 1 December 2026 |
 | Independent ticket/specification review | Pending; not performed by the builder |
 | Stakeholder validation | Pending |
 | Implementation/deployment of this specification | Not part of Ticket 01; current application unchanged |
 
-Ticket 01 is specification-ready, not falsely marked fully accepted. Next handoff: officer confirms or revises the concrete wording/limits, and the independent reviewer examines this file with the brief and system design. Ticket 02 can then align the design; Ticket 03 implements the reviewed configuration.
+The specification deliverable is officer-approved. Independent review remains outstanding, so the overall review gate is not complete. Next handoff: the independent reviewer examines this file, the actual brief, architecture, system design and tickets under Ticket 02. Ticket 03 implements the reviewed configuration. Do not ask the officer to reapprove unchanged wording or limits.
