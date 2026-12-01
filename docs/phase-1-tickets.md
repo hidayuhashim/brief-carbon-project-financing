@@ -35,7 +35,7 @@ Each implementation ticket targets one focused session (roughly under an hour wh
 
 ## P1-01 — Agree the pilot questionnaire and rule wording
 
-**Baseline:** Specification drafted on `docs/ticket-01-questionnaire`; concrete wording/limits and independent review pending. See `questionnaire-spec.md`.  
+**Baseline:** Specification and field limits approved by the officer on 1 December 2026; independent review pending. See `questionnaire-spec.md`.  
 **Dependencies:** None.  
 **Outcome:** The officer has one explicit pilot questionnaire to approve.
 
@@ -43,8 +43,8 @@ Each implementation ticket targets one focused session (roughly under an hour wh
 
 - [x] List every question with a stable ID, dimension, evidence prompt, five answers, interpretation and suggested action. See questionnaire-spec.md (14 questions).
 - [x] Review the existing 11 questions; identify any compound questions and either split them or record why they remain usable. Rights, methodology and funding questions split; retained aggregates justified in the specification.
-- [ ] Record officer agreement for pilot use; label stakeholder validation as pending rather than claiming the method is proven.
-- [ ] Agree profile options and practical field-length limits.
+- [x] Record officer agreement for pilot use; label stakeholder validation as pending rather than claiming the method is proven. Approval recorded on 1 December 2026; stakeholder validation remains pending.
+- [x] Agree profile options and practical field-length limits. Covered by officer approval of questionnaire-spec.md.
 
 **Out of scope:** Question/rule specification only; no implementation or new diagnostic dimensions.  
 **Data touched:** Draft configuration and documents.  
@@ -263,7 +263,7 @@ Each implementation ticket targets one focused session (roughly under an hour wh
 
 ## First action
 
-Start P1-01 by reviewing the existing question matrix with the officer. Then complete P1-02 with an independent reviewer before implementing further changes. Creating these drafts does not imply either review has taken place.
+P1-01 specification and its wording/limits are officer-approved. Complete P1-02 independent review and design alignment next, then implement the configuration under P1-03. Approval is recorded; independent review has not yet taken place.
 
 ## Phase 2 handoff
 
