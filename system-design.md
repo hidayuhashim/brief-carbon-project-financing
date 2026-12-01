@@ -1,7 +1,7 @@
 # System Design — Carbon Project Financing Gap Diagnostic
 
 **Capstone:** Enabling Carbon Project Financing to Support Malaysia’s Carbon Market Development.  
-**Status:** Draft for discussion; approved mockup is the interface baseline.  
+**Status:** Approach 1 storage scope agreed; detailed design and independent review remain pending.  
 **Scope:** MVP only.  
 **Reference:** `Md file AI.docx`, `architecture.md`, and the clickable prototype on `feat/clickable-mockup`.
 
@@ -29,7 +29,23 @@ Approval of the mockup confirms the screen direction and flow. It does not valid
 
 No backend API, database, account management, uploads, external market data, AI assessments, financing transactions, project ranking or bankability certification is included.
 
-This draft retains the brief’s session-only design. Saving and reopening assessments would change that scope and requires a separate decision.
+## Delivery phases — agreed 1 December 2026
+
+**Phase 1: Approach 1 — session-only MVP.** Complete and validate the approved assessment flow, deterministic diagnostics, editable follow-up actions and print/PDF output. Data remains in memory; refreshing or closing clears entries. No save/reopen controls, database or accounts are included.
+
+Phase 1 is complete when:
+- The questionnaire and rule wording have been agreed for pilot use, with untested assumptions labelled.
+- Independent design/ticket and code reviews have been completed and findings addressed.
+- Automated tests and the production build pass at the release commit.
+- Real-browser checks cover navigation, validation, mobile layout, keyboard access and print output.
+- The officer completes a task-based acceptance test and accepts the pilot release.
+- Known limitations are documented and the deployed release is verified.
+
+**Phase 2: Approach 2 — file save and reopen.** Begin after Phase 1 completion. Add user-initiated export and import of a structured assessment file, retaining the browser-based architecture. This is planned follow-on work, not implemented functionality.
+
+Before Phase 2 coding, review a small design and ticket set covering a versioned file format, runtime validation, unsupported versions, malformed files, confirmation before replacing active work, evidence handling and regeneration of findings from imported answers. Imported findings must not be trusted as authoritative; recompute them under the applicable supported rules. Define how draft answers and edited follow-ups are preserved. No accounts, database or online storage are implied.
+
+
 
 ## 3. System context
 
@@ -72,7 +88,7 @@ flowchart TD
 | Results | Snapshot, findings, missing information and answer record | App rendering | ResultsView and FindingCard |
 | Printing | Print-specific layout and user print invocation | `src/styles.css` and `window.print()` | Verify long text and page breaks |
 
-The earlier architecture proposed context and a reducer. The prototype uses App-local React state. For one assessment, local state is sufficient; introduce a reducer only if it materially clarifies state transitions. Do not add global state infrastructure solely to match a folder diagram.
+The initial architecture proposed context and a reducer. The prototype uses App-local React state. For one assessment, local state is sufficient; introduce a reducer only if it materially clarifies state transitions. Do not add global state infrastructure solely to match a folder diagram.
 
 ## 5. Screen and flow specification
 
@@ -162,7 +178,7 @@ Current evidence is one optional text note. If interviews show that structured t
 | Not applicable | Excluded from findings | Display the user’s explanation in the full record |
 | Blank | Validation error | Prompt for a response; never silently substitute Unknown |
 
-No note must display “No supporting evidence recorded.” It must not silently alter the recorded answer.
+An empty evidence note must display “No supporting evidence recorded.” It must not silently alter the recorded answer.
 
 A summary with no flagged gaps must explain that this does not establish investment readiness. An all-Unknown assessment must show missing information without implying either readiness or confirmed barriers.
 
@@ -287,7 +303,7 @@ The MVP supplies a consistent case summary to support these steps. It does not r
 
 | Decision | Current recommendation / assumption |
 | --- | --- |
-| Session-only data acceptable? | Retain the brief’s in-memory scope; confirm suitability for real case interviews |
+| Storage approach | Agreed: session-only in Phase 1; file save/reopen in Phase 2 after Phase 1 completion |
 | Questionnaire ready for fieldwork? | No; wording and response interpretation remain draft |
 | Structured evidence fields needed? | Test the current note field before expanding |
 | Retain actions after evidence changes? | Proposed review indicator; not implemented |
