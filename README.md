@@ -6,7 +6,7 @@ Draft frontend prototype for **Enabling Carbon Project Financing to Support Mala
 Use Node.js 22 LTS or newer supported LTS.
 
 ```sh
-npm install
+npm ci
 npm run dev
 ```
 
@@ -16,7 +16,7 @@ npm run build
 npm run preview
 ```
 
-A dependency lockfile must be generated, reviewed and committed before merge. Use `npm ci` after that.
+Dependencies are locked in package-lock.json. Use npm ci for reproducible installation.
 
 ## Flow
 Start → Profile → Readiness → Revenue → Risk → Financing → Review → Results → Edit or print.
@@ -31,6 +31,6 @@ Assessment content and proposed actions stay in memory. Refreshing or closing cl
 Import this repository into your Vercel account and select the `feat/clickable-mockup` branch for a preview. Use the Vite preset, build command `npm run build`, output `dist`. No environment variables are required. A GitHub push alone does not confirm deployment.
 
 ## Review status
-This branch is a draft for independent review. The builder has not obtained an independent model review. An execution environment was unavailable during preparation, so build, automated tests and browser checks have not been run. Do not merge or label production-ready until the checklist in `docs/mockup-ticket.md` is complete.
+This branch is a draft for independent review. The builder has not obtained an independent model review. TypeScript checking, the production build and 11 automated tests (6 diagnostic tests and 5 UI interaction tests) pass. Browser visual/mobile/print checks remain pending: the installed browser binary was absent and the browser download was blocked. Do not merge or label production-ready until the checklist in `docs/mockup-ticket.md` is complete.
 
 See `architecture.md` for the intended MVP architecture. The prototype keeps state in the App component rather than introducing context/reducer machinery yet. Questions and deterministic rules are isolated in `src/domain.ts`.

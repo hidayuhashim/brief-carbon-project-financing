@@ -43,4 +43,4 @@ Draft questions may mislead unless clearly labelled. Refresh clears work. Self-r
 8. Test a narrow viewport, keyboard focus and clear/cancel behaviour.
 
 ## Current evidence
-Source pushed for review. Runtime, browser, production build, automated execution and independent model review remain pending because no usable execution environment was available.
+TypeScript checking and production build pass. All 11 tests pass, including the complete fictional flow, input validation, Not applicable explanations, answer regeneration, preserved follow-up edits, print invocation and cancelled clearing. A dependency lockfile is included. Visual/mobile/print browser checks and independent model review remain pending; the browser binary was unavailable and its download was blocked. Vercel deployment awaits account connection.
