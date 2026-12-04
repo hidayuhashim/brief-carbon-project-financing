@@ -54,7 +54,8 @@ Each implementation ticket targets one focused session (roughly under an hour wh
 
 ## P1-02 — Independently review and align the design and tickets
 
-**Baseline:** Not started.  
+**Scope approval:** Approved by the officer on 4 December 2026, with an instruction to merge into main. The ticket definition was already included in main by PR #2. This approval authorises the review work; it does not establish that the review has been performed.  
+**Baseline:** Scope approved; independent review not started.  
 **Dependencies:** P1-01.  
 **Outcome:** A different model challenges the requirements before further implementation.
 
