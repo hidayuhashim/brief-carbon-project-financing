@@ -100,7 +100,32 @@ export function createDiagnosticResult(a:Assessment,generatedAt:string):Diagnost
  return deepFreeze({snapshot,answerRecords:records,findings,sections:[...sections],
   generatedAt:new Date(generatedAt).toISOString(),questionnaireVersion:QUESTIONNAIRE_VERSION,rulesVersion:RULES_VERSION});
 }
-export type FollowUp={action:string;party:string};
-export function reconcile(findings:readonly Finding[],previous:Record<string,FollowUp>):Record<string,FollowUp> {
- return Object.fromEntries(findings.map(f=>[f.id,previous[f.id]??{action:f.suggestedAction,party:f.defaultResponsibleParty}]));
+export type FollowUp={action:string;party:string;needsReview:boolean};
+export function validateFollowUps(followUps:Readonly<Record<string,FollowUp>>):Record<string,string> {
+ const errors:Record<string,string>={};
+ for(const [id,entry] of Object.entries(followUps)) for(const field of ["action","party"] as const){
+  const value=entry[field],limit=fieldLimits[field];
+  const label=field==="action"?"Proposed next action":"Proposed responsible party";
+  if(typeof value!=="string") errors[`${id}.${field}`]=`Enter text for ${label.toLowerCase()}.`;
+  else if(value.length>limit) errors[`${id}.${field}`]=`${label} must be ${limit.toLocaleString("en-US")} characters or fewer (currently ${value.length.toLocaleString("en-US")}). Shorten the text; your entry has been retained.`;
+ }
+ return errors;
+}
+export function acknowledgeFollowUp(id:string,followUps:Record<string,FollowUp>):Record<string,FollowUp> {
+ if(!followUps[id] || Object.keys(validateFollowUps(followUps)).length) return followUps;
+ return {...followUps,[id]:{...followUps[id],needsReview:false}};
+}
+export function reconcile(
+ findings:readonly Finding[],previous:Readonly<Record<string,FollowUp>>,
+ previousSnapshot:DeepReadonly<Assessment>|undefined,nextSnapshot:DeepReadonly<Assessment>
+):Record<string,FollowUp> {
+ const profileChanged=!previousSnapshot || (Object.keys(profileLabels) as (keyof Profile)[]).some(key=>previousSnapshot.profile[key]!==nextSnapshot.profile[key]);
+ const globalChanged=profileChanged || previousSnapshot?.fictional!==nextSnapshot.fictional;
+ return Object.fromEntries(findings.map(f=>{
+  const old=previous[f.id];
+  if(!old)return [f.id,{action:f.suggestedAction,party:f.defaultResponsibleParty,needsReview:false}];
+  const before=previousSnapshot?.answers[f.question.id],after=nextSnapshot.answers[f.question.id];
+  const evidenceChanged=!before || !after || before.note!==after.note || before.reason!==after.reason;
+  return [f.id,{...old,needsReview:old.needsReview||globalChanged||evidenceChanged}];
+ }));
 }

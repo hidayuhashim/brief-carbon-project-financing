@@ -1,6 +1,6 @@
 # Phase 1 completion tickets
 
-Status: P1-01 specification and P1-02 independent design review complete on 4 December 2026; dispositions are in docs/ticket-02-review.md. P1-03 implementation and independent review complete; P1-04 implementation and independent review complete; P1-05 implementation and independent review complete; P1-06 and later work remain open. These are work items in this document, not GitHub Issues.
+Status: P1-01 specification and P1-02 independent design review complete on 4 December 2026; dispositions are in docs/ticket-02-review.md. P1-03 implementation and independent review complete; P1-04 implementation and independent review complete; P1-05 implementation and independent review complete; P1-06 implementation and independent review complete; P1-07 and later work remain open. These are work items in this document, not GitHub Issues.
 
 ## Count and scope
 
@@ -134,17 +134,17 @@ The P1-02 prerequisite is the officer-approved P1-01 artifact, not a claim that 
 
 ## P1-06 — Reconcile follow-ups when evidence changes
 
-**Baseline:** Category-based reconciliation exists.  
+**Baseline:** Complete on 4 December 2026: snapshot-based follow-up reconciliation, sticky acknowledgement and approved action/party limits implemented; all 68 tests and strict TypeScript/production build passed; independent review approved with no findings. See docs/ticket-06-implementation.md. Ready for merge; preview verification is separate.  
 **Dependencies:** P1-05.  
 **Outcome:** The officer can see when a retained proposed action needs reconsideration.
 
 ### Acceptance criteria
 
-- [ ] Remove follow-ups for resolved or reclassified findings.
-- [ ] Retain edits for unchanged findings.
-- [ ] Compare each retained finding’s note/reason plus all profile fields and fictional marker with the previous successful snapshot; context changes set a visible, sticky review flag. Repeated regeneration does not clear the flag. An explicit “Reviewed against current evidence” acknowledgement clears it; later context changes set it again. Editing action text alone is not acknowledgement.
-- [ ] Apply approved 2,000-character action and 200-character party limits; preserve invalid input, show field errors, and block acknowledgement and app printing until corrected. Tell P1-09’s browser print path when follow-ups are invalid. Unacknowledged review flags may print but remain visible.
-- [ ] Include review status in the printed result and test the unchanged, changed, resolved and reclassified cases.
+- [x] Remove follow-ups for resolved or reclassified findings.
+- [x] Retain edits for unchanged findings.
+- [x] Compare each retained finding’s note/reason plus all profile fields and fictional marker with the previous successful snapshot; context changes set a visible, sticky review flag. Repeated regeneration does not clear the flag. An explicit “Reviewed against current evidence” acknowledgement clears it; later context changes set it again. Editing action text alone is not acknowledgement.
+- [x] Apply approved 2,000-character action and 200-character party limits; preserve invalid input, show field errors, and block acknowledgement and app printing until corrected. Tell P1-09’s browser print path when follow-ups are invalid. Unacknowledged review flags may print but remain visible.
+- [x] Include review status in the printed result and test the unchanged, changed, resolved and reclassified cases.
 
 **Out of scope:** No institutional assignments, referrals or notifications.  
 **Data touched:** Follow-up edits and evidence comparison state.  
@@ -286,7 +286,7 @@ The P1-02 prerequisite is the officer-approved P1-01 artifact, not a claim that 
 
 ## First action
 
-P1-02 is complete; independent review and dispositions are confirmed in docs/ticket-02-review.md. P1-03 is also complete. P1-04 is also complete. P1-05 is also complete. Next, reconcile follow-ups when evidence changes under P1-06. Stakeholder validation remains separate from software implementation; real-evidence release and officer acceptance gates remain open.
+P1-02 is complete; independent review and dispositions are confirmed in docs/ticket-02-review.md. P1-03 is also complete. P1-04 is also complete. P1-05 is also complete. P1-06 is also complete. Next, handle generation errors and protect session state under P1-07. Stakeholder validation remains separate from software implementation; real-evidence release and officer acceptance gates remain open.
 
 ## Phase 2 handoff
 

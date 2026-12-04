@@ -7,6 +7,8 @@ export const fieldLimits = {
   obstacle: 2000,
   note: 4000,
   reason: 1000,
+  action: 2000,
+  party: 200,
 } as const;
 export const profileLabels = {
   reference: "Case reference",

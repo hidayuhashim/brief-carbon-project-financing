@@ -162,3 +162,67 @@ describe('generated summary records', () => {
     expect((screen.getAllByLabelText('Proposed next action — for review')[0] as HTMLTextAreaElement).value).toBe('Captured suggested action');
   });
 });
+
+describe('follow-up review and correction flow',()=>{
+  const regenerateUnchanged=()=>{click(/Edit answers/);click(/Generate diagnostic summary/);};
+  const changeProfileAndRegenerate=()=>{
+    click(/Edit answers/);click('Edit project profile');
+    fireEvent.change(screen.getByLabelText('Case reference (required)'),{target:{value:'EVIDENCE-UPDATE'}});
+    for(let i=0;i<5;i++)click(/Continue/);click(/Generate diagnostic summary/);
+  };
+  it('retains edited actions, keeps review flags through text edits/regeneration and clears only the acknowledged action',()=>{
+    render(<App/>);generateExample();
+    fireEvent.change(screen.getAllByLabelText('Proposed next action — for review')[0],{target:{value:'Custom interview action'}});
+    changeProfileAndRegenerate();
+    expect((screen.getAllByLabelText('Proposed next action — for review')[0] as HTMLTextAreaElement).value).toBe('Custom interview action');
+    expect(screen.getAllByRole('button',{name:'Reviewed against current evidence'})).toHaveLength(3);
+    expect((screen.getByRole('button',{name:'Print / Save PDF'}) as HTMLButtonElement).disabled).toBe(false);
+    const status=screen.getAllByRole('status')[0];expect(status.textContent).toContain('Review after evidence change');
+    expect(status.closest('.no-print')).toBeNull();
+    fireEvent.change(screen.getAllByLabelText('Proposed next action — for review')[0],{target:{value:'Further edited action'}});
+    regenerateUnchanged();expect(screen.getAllByRole('button',{name:'Reviewed against current evidence'})).toHaveLength(3);
+    fireEvent.click(screen.getAllByRole('button',{name:'Reviewed against current evidence'})[0]);
+    expect(screen.getAllByRole('button',{name:'Reviewed against current evidence'})).toHaveLength(2);
+    regenerateUnchanged();expect(screen.getAllByRole('button',{name:'Reviewed against current evidence'})).toHaveLength(2);
+    click('Print / Save PDF');expect(window.print).toHaveBeenCalledOnce();
+  });
+  it('preserves over-limit text, blocks every acknowledgement and printing, then restores them after correction',()=>{
+    render(<App/>);generateExample();changeProfileAndRegenerate();
+    const action=screen.getAllByLabelText('Proposed next action — for review')[0] as HTMLTextAreaElement;
+    const party=screen.getAllByLabelText('Proposed responsible party')[1] as HTMLInputElement;
+    fireEvent.change(action,{target:{value:'a'.repeat(2001)}});fireEvent.change(party,{target:{value:'p'.repeat(201)}});
+    expect(action.value).toHaveLength(2001);expect(party.value).toHaveLength(201);
+    expect(action.hasAttribute('maxlength')).toBe(false);expect(party.hasAttribute('maxlength')).toBe(false);
+    expect(action.getAttribute('aria-invalid')).toBe('true');expect(party.getAttribute('aria-invalid')).toBe('true');
+    expect(action.getAttribute('aria-describedby')).toContain('PR-01:incomplete-element-action-error');
+    expect(document.getElementById('PR-01:incomplete-element-action-error')?.textContent).toContain('2,000');
+    for(const button of screen.getAllByRole('button',{name:'Reviewed against current evidence'}))expect((button as HTMLButtonElement).disabled).toBe(true);
+    click('Print / Save PDF');expect(window.print).not.toHaveBeenCalled();
+    expect(document.querySelector('main')?.getAttribute('data-follow-up-validity')).toBe('invalid');
+    expect(document.querySelector('.invalid-follow-up-print-notice')?.textContent).toContain('Correct the proposed action');
+    fireEvent.change(action,{target:{value:'Corrected action'}});
+    expect((screen.getByRole('button',{name:'Print / Save PDF'}) as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.change(party,{target:{value:'Corrected proposed party'}});
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(document.querySelector('main')?.getAttribute('data-follow-up-validity')).toBe('valid');
+    expect(document.querySelector('.invalid-follow-up-print-notice')).toBeNull();
+    click('Print / Save PDF');expect(window.print).toHaveBeenCalledOnce();
+    fireEvent.click(screen.getAllByRole('button',{name:'Reviewed against current evidence'})[0]);
+    expect(screen.getAllByRole('button',{name:'Reviewed against current evidence'})).toHaveLength(2);
+  });
+  it('drops an edited action when its finding resolves or changes category',()=>{
+    render(<App/>);generateExample();
+    fireEvent.change(screen.getAllByLabelText('Proposed next action — for review')[0],{target:{value:'Obsolete custom action'}});
+    click(/Edit answers/);fireEvent.click(screen.getAllByRole('button',{name:'Edit answer'})[0]);
+    fireEvent.click(screen.getAllByRole('radio',{name:'No'})[0]);
+    for(let i=0;i<4;i++)click(/Continue/);click(/Generate diagnostic summary/);
+    expect((screen.getAllByLabelText('Proposed next action — for review')[0] as HTMLTextAreaElement).value).toMatch(/^First validate/);
+    expect(screen.queryByDisplayValue('Obsolete custom action')).toBeNull();
+    expect(screen.getAllByRole('status')[0].textContent).toContain('No outstanding evidence-change review');
+    click(/Edit answers/);fireEvent.click(screen.getAllByRole('button',{name:'Edit answer'})[0]);
+    fireEvent.click(screen.getAllByRole('radio',{name:'Yes'})[0]);
+    for(let i=0;i<4;i++)click(/Continue/);click(/Generate diagnostic summary/);
+    expect(screen.getAllByLabelText('Proposed next action — for review')).toHaveLength(2);
+    expect(screen.queryByText('Question: PR-01 · Rule: pilot-draft-2/PR-01/no')).toBeNull();
+  });
+});

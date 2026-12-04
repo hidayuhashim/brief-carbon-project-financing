@@ -100,7 +100,7 @@ describe("traceable generated results",()=>{
   }finally{failing.mockRestore();}
  });
  it("keeps editable follow-ups separate from captured defaults and creates a fresh result on regeneration",()=>{
-  const a=example(),first=createDiagnosticResult(a,generatedAt),actions=reconcile(first.findings,{});
+  const a=example(),first=createDiagnosticResult(a,generatedAt),actions=reconcile(first.findings,{},undefined,first.snapshot);
   const finding=first.findings[0];actions[finding.id].action="Officer proposal";
   expect(first.findings[0].suggestedAction).not.toBe("Officer proposal");
   a.answers["PR-01"].value="No";
@@ -109,6 +109,6 @@ describe("traceable generated results",()=>{
   expect(first.generatedAt).toBe(generatedAt);
   expect(second.snapshot.answers["PR-01"].value).toBe("No");
   expect(second.findings[0].id).toBe("PR-01:potential-gap");
-  expect(reconcile(second.findings,actions)[second.findings[0].id].action).toMatch(/^First validate/);
+  expect(reconcile(second.findings,actions,first.snapshot,second.snapshot)[second.findings[0].id].action).toMatch(/^First validate/);
  });
 });
