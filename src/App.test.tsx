@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 import React from 'react';
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
-import {cleanup, fireEvent, render, screen} from '@testing-library/react';
+import {cleanup, fireEvent, render, screen, within} from '@testing-library/react';
 import App from './App';
+import * as domain from './domain';
 
 beforeEach(() => {
   vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
@@ -83,7 +84,7 @@ describe('approved questionnaire in the existing flow', () => {
     click(/Generate diagnostic summary/);
     for(const q of questions) expect(screen.getAllByRole('heading',{name:q.prompt}).length).toBeGreaterThan(0);
     expect(screen.getByText(/Questionnaire pilot-draft-2 · Rules pilot-draft-2/)).toBeTruthy();
-    expect(screen.getByText('Question: PR-01 · Rule: pilot-draft-2/PR-01/partly')).toBeTruthy();
+    expect(screen.getAllByText('Question: PR-01 · Rule: pilot-draft-2/PR-01/partly')).toHaveLength(2);
   });
 });
 
@@ -122,5 +123,42 @@ describe('validation feedback and input retention', () => {
     fireEvent.change(note,{target:{value:'Corrected fictional evidence'}});fireEvent.change(reason,{target:{value:'A valid fictional explanation'}});click(/Continue/);click(/Back/);
     expect((screen.getAllByLabelText('Evidence note (optional)')[0] as HTMLTextAreaElement).value).toBe('Corrected fictional evidence');
     expect((screen.getByLabelText('Why does this question not apply? (required)') as HTMLTextAreaElement).value).toBe('A valid fictional explanation');
+  });
+});
+
+
+describe('generated summary records', () => {
+  it.each(['Yes','Unknown','Not applicable'] as const)('renders complete %s records with appropriate interpretation', response => {
+    render(<App/>);click('Explore fictional example');click(/Continue/);
+    for(let section=0;section<4;section++) {
+      for(const radio of screen.getAllByRole('radio',{name:response})) fireEvent.click(radio);
+      if(response==='Not applicable') for(const reason of screen.getAllByLabelText('Why does this question not apply? (required)')) fireEvent.change(reason,{target:{value:'Fictional stage-specific reason'}});
+      click(/Continue/);
+    }
+    click(/Generate diagnostic summary/);
+    const section=screen.getByRole('heading',{name:'Complete answer record'}).closest('section')!;
+    expect(within(section).getAllByRole('heading',{level:4})).toHaveLength(14);
+    expect(within(section).getAllByText(new RegExp('Rule: pilot-draft-2/.*'+(response==='Not applicable'?'not-applicable':response.toLowerCase())))).toHaveLength(14);
+    if(response==='Unknown') {
+      expect(screen.getAllByText('Missing information',{exact:true})).toHaveLength(15);
+      expect(screen.queryByText('Potential gap — requires validation',{exact:true})).toBeNull();
+    } else {
+      expect(screen.getByText(/This does not establish investment readiness/)).toBeTruthy();
+      expect(screen.queryByLabelText('Proposed next action — for review')).toBeNull();
+    }
+    if(response==='Yes')expect(within(section).getAllByText(/Self-reported; not independently verified/)).toHaveLength(14);
+    if(response==='Not applicable')expect(within(section).getAllByText('Applicability explanation: Fictional stage-specific reason')).toHaveLength(14);
+  });
+  it('renders stored date, versions, rule refs and question wording instead of current configuration',()=>{
+    const captured=structuredClone(domain.createDiagnosticResult(domain.example(),'2026-12-04T06:00:00.000Z'));
+    const stored={...captured,questionnaireVersion:'captured-questionnaire',rulesVersion:'captured-rules',sections:['Captured readiness',...captured.sections.slice(1)],answerRecords:captured.answerRecords.map((r,index)=>index===0?{...r,question:{...r.question,prompt:'Captured cost question'},ruleId:'captured-rules/PR-01/partly'}:r),findings:captured.findings.map((f,index)=>index===0?{...f,question:{...f.question,prompt:'Captured cost question'},ruleId:'captured-rules/PR-01/partly',suggestedAction:'Captured suggested action'}:f)};
+    vi.spyOn(domain,'createDiagnosticResult').mockReturnValue(stored);
+    render(<App/>);generateExample();
+    expect(screen.getByText(/Questionnaire captured-questionnaire · Rules captured-rules/)).toBeTruthy();
+    expect(document.querySelector('time')?.getAttribute('datetime')).toBe('2026-12-04T06:00:00.000Z');
+    expect(screen.getAllByRole('heading',{name:'Captured cost question'})).toHaveLength(2);
+    expect(screen.getByRole('heading',{name:'Captured readiness'})).toBeTruthy();
+    expect(screen.getAllByText('Question: PR-01 · Rule: captured-rules/PR-01/partly')).toHaveLength(2);
+    expect((screen.getAllByLabelText('Proposed next action — for review')[0] as HTMLTextAreaElement).value).toBe('Captured suggested action');
   });
 });

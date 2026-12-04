@@ -82,7 +82,7 @@ flowchart TD
 | Profile form | Project context and conditional Other field | App helper | Reusable ProfileForm component |
 | Questionnaire | Responses, evidence and applicability explanations | App section rendering | Reusable QuestionField component |
 | Validation | Required fields and explanations | `validate` in `src/domain.ts` | Keep pure; strengthen boundary checks |
-| Question configuration | IDs, dimensions, wording, help and suggested actions | P1-03: shared `src/config/questionnaire.ts`, `profile.ts` and `rules.ts` | Snapshot-version capture remains P1-05 |
+| Question configuration | IDs, dimensions, wording, help and suggested actions | P1-03: shared `src/config/questionnaire.ts`, `profile.ts` and `rules.ts` | P1-05 candidate captures versions and rule refs with result snapshots |
 | Diagnostic engine | Map validated responses to findings | `evaluate` in domain module | Explicit rule IDs and typed finding categories |
 | Follow-up reconciliation | Retain edits for unchanged finding identities | `reconcile` in domain module | Reconfirm applicability when evidence changes |
 | Results | Snapshot, findings, missing information and answer record | App rendering | ResultsView and FindingCard |
@@ -141,17 +141,19 @@ These are in-memory objects, not database tables.
 | Question | Stable ID, dimension, prompt, help, suggested action | One answer per configured question |
 | Answer | Response, evidence note, applicability explanation | Indexed by question ID |
 | Assessment | Profile, answers, fictional marker | Source for generation |
-| Finding | ID, question reference, response, category, explanation | Zero or one per question under draft rules |
+| Finding | Stable ID, copied question/answer, category code/display label, stored rule ID/response code, explanation and action/party defaults | Zero or one per question under draft rules |
 | FollowUp | Proposed action and responsible party | Indexed by finding ID |
-| DiagnosticResult | Input snapshot, findings, generated time, questionnaire version, rule version | One current result |
+| DiagnosticResult | Frozen input snapshot, complete answer records, findings, section names, ISO generation time, questionnaire/rule versions | One current result |
 
 ### Identity and versioning
 
-The P1-03 candidate uses the approved PR/RC/RA/FS question IDs and pilot-draft-2 constants; display rule references use the approved lowercase response codes. Existing finding IDs still use `questionId:answerValue`. P1-05 will adopt kind-based finding identity and persist versions in generated snapshots rather than relying on displayed constants.
+P1-05 uses the approved PR/RC/RA/FS question IDs and pilot-draft-2 constants. Finding IDs are `{questionId}:{category}` with category codes `incomplete-element`, `potential-gap` and `missing-information`; the `kind` field is a separate presentation label. Each generated answer/finding stores its rule reference and lowercase response code. Generation stores both versions, ISO time, input snapshot, copied question/answer records and section names; all generated objects are deeply frozen. Results do not recompute historical rule IDs, action defaults or wording from the live configuration.
 
 Approved target: use `pilot-draft-2` questionnaire and rule constants from questionnaire-spec.md. Finding identity is `{questionId}:{findingKind}`; rule identity is `pilot-draft-2/{questionId}/{responseCode}`. Display labels remain Yes/Partly/No/Unknown/Not applicable, mapped explicitly to the specified lowercase response codes. P1-03 centralises configuration; P1-05 captures versions in the immutable result snapshot. A rule or question meaning change must increment the relevant version. Do not reuse a question ID for a different diagnostic concept.
 
-The result snapshot must remain independent of later input edits. Follow-up edits are separate and may be included in print output.
+The result snapshot remains independent of later input/configuration edits. Follow-up edits are separate and may be included in print output. Historical finding IDs used response labels (`questionId:answerValue`); the P1-05 technical identity change does not alter the approved question/rule meaning or versions. There is no saved-assessment import or migration in Phase 1. Existing printed reports are not reinterpreted.
+
+`createDiagnosticResult(assessment, generatedAt)` validates the whole cloned assessment, prepares all complete records/findings, then returns the immutable result. App prepares follow-ups before publishing either result or follow-up state. A blank/invalid answer or failed preparation cannot become a partial successful result. Recoverable exception messaging and retry remain P1-07 work.
 
 ### Proposed evidence refinement — not implemented
 

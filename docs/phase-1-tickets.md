@@ -1,6 +1,6 @@
 # Phase 1 completion tickets
 
-Status: P1-01 specification and P1-02 independent design review complete on 4 December 2026; dispositions are in docs/ticket-02-review.md. P1-03 implementation and independent review complete; P1-04 implementation and independent review complete; P1-05 and later work remain open. These are work items in this document, not GitHub Issues.
+Status: P1-01 specification and P1-02 independent design review complete on 4 December 2026; dispositions are in docs/ticket-02-review.md. P1-03 implementation and independent review complete; P1-04 implementation and independent review complete; P1-05 implementation and independent review complete; P1-06 and later work remain open. These are work items in this document, not GitHub Issues.
 
 ## Count and scope
 
@@ -115,16 +115,16 @@ The P1-02 prerequisite is the officer-approved P1-01 artifact, not a claim that 
 
 ## P1-05 — Make generated findings and result snapshots traceable
 
-**Baseline:** Core mapping exists.  
+**Baseline:** Complete on 4 December 2026: immutable versioned results and traceable findings implemented; all 47 tests and strict TypeScript/production build passed; independent ticket/raw-diff review approved with no findings. See docs/ticket-05-implementation.md. Ready for merge; preview verification is separate.  
 **Dependencies:** P1-03, P1-04.  
 **Outcome:** Every result accurately reflects the inputs and rule version used to generate it.
 
 ### Acceptance criteria
 
-- [ ] Use explicit categories, exact explanation templates and response-specific suggested-action prefixes from approved configuration; default proposed party to “To be discussed”. Test traceability to question, response, evidence and `pilot-draft-2/{questionId}/{responseCode}` separately from stable finding identity `{questionId}:{findingKind}`.
-- [ ] Snapshot inputs, generation date and both versions at successful generation; later edits do not mutate that snapshot. Render complete answer/evidence records from the snapshot, including Yes with its optional evidence/self-reported status and Not applicable with its required reason. Partial findings never become a successful result.
-- [ ] Cover all-Yes, all-Unknown, mixed, blank and Not applicable cases with meaningful tests.
-- [ ] A No answer remains a potential gap; no score, bankability label or automatic government response is introduced.
+- [x] Use explicit categories, exact explanation templates and response-specific suggested-action prefixes from approved configuration; default proposed party to “To be discussed”. Test traceability to question, response, evidence and `pilot-draft-2/{questionId}/{responseCode}` separately from stable finding identity `{questionId}:{findingKind}`.
+- [x] Snapshot inputs, generation date and both versions at successful generation; later edits do not mutate that snapshot. Render complete answer/evidence records from the snapshot, including Yes with its optional evidence/self-reported status and Not applicable with its required reason. Partial findings never become a successful result.
+- [x] Cover all-Yes, all-Unknown, mixed, blank and Not applicable cases with meaningful tests.
+- [x] A No answer remains a potential gap; no score, bankability label or automatic government response is introduced.
 
 **Out of scope:** No confirmed-barrier workflow, financial appraisal or policy recommendation engine.  
 **Data touched:** Assessment snapshot and generated findings.  
@@ -286,7 +286,7 @@ The P1-02 prerequisite is the officer-approved P1-01 artifact, not a claim that 
 
 ## First action
 
-P1-02 is complete; independent review and dispositions are confirmed in docs/ticket-02-review.md. P1-03 is also complete. P1-04 is also complete. Next, make generated findings and result snapshots traceable under P1-05. Stakeholder validation remains separate from software implementation; real-evidence release and officer acceptance gates remain open.
+P1-02 is complete; independent review and dispositions are confirmed in docs/ticket-02-review.md. P1-03 is also complete. P1-04 is also complete. P1-05 is also complete. Next, reconcile follow-ups when evidence changes under P1-06. Stakeholder validation remains separate from software implementation; real-evidence release and officer acceptance gates remain open.
 
 ## Phase 2 handoff
 

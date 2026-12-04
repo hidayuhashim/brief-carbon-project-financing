@@ -1,5 +1,5 @@
-import {questions, choices, type Choice, type Question} from "./config/questionnaire";
-import {kinds, findingExplanation, suggestedAction, DEFAULT_RESPONSIBLE_PARTY, type FindingResponse} from "./config/rules";
+import {questions, choices, sections, responseCode, QUESTIONNAIRE_VERSION, type Choice, type Question} from "./config/questionnaire";
+import {kinds, findingCategories, findingExplanation, suggestedAction, DEFAULT_RESPONSIBLE_PARTY, RULES_VERSION, ruleId, type FindingResponse, type FindingKind} from "./config/rules";
 import {projectTypes, developmentStages} from "./config/profile";
 import {fieldLimits, profileLabels} from "./config/validation";
 import {fictionalExample} from "./data/fictionalExample";
@@ -8,12 +8,36 @@ export {kinds} from "./config/rules";
 export type Answer = { value: Choice | ""; note: string; reason: string };
 export type Profile = { reference: string; type: string; other: string; location: string; stage: string; obstacle: string };
 export type Assessment = { profile: Profile; answers: Record<string, Answer>; fictional: boolean };
-export type Finding = { id: string; question: Question; answer: Answer & {value: FindingResponse}; kind: string; explanation: string };
+export type DeepReadonly<T> = T extends object ? {readonly [K in keyof T]: DeepReadonly<T[K]>} : T;
+export type AnswerRecord = {
+ question: Readonly<Question>;
+ answer: Readonly<Answer & {value: Choice}>;
+ ruleId: string;
+ responseCode: ReturnType<typeof responseCode>;
+};
+export type Finding = Omit<AnswerRecord,"answer"> & {
+ id: string;
+ answer: Readonly<Answer & {value: FindingResponse}>;
+ category: FindingKind;
+ kind: typeof kinds[FindingResponse];
+ explanation: string;
+ suggestedAction: string;
+ defaultResponsibleParty: string;
+};
+export type DiagnosticResult = DeepReadonly<{
+ snapshot: Assessment;
+ answerRecords: AnswerRecord[];
+ findings: Finding[];
+ sections: string[];
+ generatedAt: string;
+ questionnaireVersion: string;
+ rulesVersion: string;
+}>;
 export function blank(): Assessment {
  return {profile:{reference:"",type:"",other:"",location:"",stage:"",obstacle:""},answers:Object.fromEntries(questions.map(q=>[q.id,{value:"",note:"",reason:""}])),fictional:false};
 }
 export const example = fictionalExample;
-export function validate(a: Assessment, step?: number): Record<string,string> {
+export function validate(a: DeepReadonly<Assessment>, step?: number): Record<string,string> {
  const errors: Record<string,string>={};
  function text(key:string,value:unknown,label:string,limit:number,required=false) {
   if(typeof value!=="string") errors[key]=`Enter text for ${label.toLowerCase()}.`;
@@ -40,16 +64,43 @@ export function validate(a: Assessment, step?: number): Record<string,string> {
  }
  return errors;
 }
-export function evaluate(a:Assessment):Finding[] {
+function answerRecords(a:DeepReadonly<Assessment>):AnswerRecord[] {
  if(Object.keys(validate(a)).length) throw new Error("Complete the assessment before generating results.");
- return questions.flatMap<Finding>(q=>{
+ return questions.map(q=>{
   const answer=a.answers[q.id];
-  if(answer.value!=="Partly" && answer.value!=="No" && answer.value!=="Unknown") return [];
-  const explanation=findingExplanation(q,answer.value);
-  return [{id:q.id+":"+answer.value,question:q,answer:{...answer,value:answer.value},kind:kinds[answer.value],explanation}];
+  // Full validation above rejects blanks and unsupported runtime values.
+  const value=answer.value as Choice;
+  return {question:{...q},answer:{...answer,value},ruleId:ruleId(q.id,value),responseCode:responseCode(value)};
  });
 }
+function findingsFromRecords(records:readonly AnswerRecord[]):Finding[] {
+ return records.flatMap<Finding>(record=>{
+  const value=record.answer.value;
+  if(value!=="Partly" && value!=="No" && value!=="Unknown") return [];
+  const category=findingCategories[value];
+  return [{...record,id:`${record.question.id}:${category}`,answer:{...record.answer,value},category,
+   kind:kinds[value],explanation:findingExplanation(record.question,value),
+   suggestedAction:suggestedAction(record.question,value),defaultResponsibleParty:DEFAULT_RESPONSIBLE_PARTY}];
+ });
+}
+export function evaluate(a:DeepReadonly<Assessment>):Finding[] {
+ return findingsFromRecords(answerRecords(a));
+}
+function deepFreeze<T extends object>(value:T):DeepReadonly<T> {
+ for(const child of Object.values(value)) if(child!==null && typeof child==="object") deepFreeze(child);
+ return Object.freeze(value) as DeepReadonly<T>;
+}
+// Prepare the whole result before returning; callers publish only a successful result.
+// Time is supplied by the caller, keeping generation deterministic in tests.
+export function createDiagnosticResult(a:Assessment,generatedAt:string):DiagnosticResult {
+ if(!Number.isFinite(Date.parse(generatedAt))) throw new Error("A valid generation date is required.");
+ const snapshot=structuredClone(a);
+ const records=answerRecords(snapshot);
+ const findings=findingsFromRecords(records);
+ return deepFreeze({snapshot,answerRecords:records,findings,sections:[...sections],
+  generatedAt:new Date(generatedAt).toISOString(),questionnaireVersion:QUESTIONNAIRE_VERSION,rulesVersion:RULES_VERSION});
+}
 export type FollowUp={action:string;party:string};
-export function reconcile(findings:Finding[],previous:Record<string,FollowUp>):Record<string,FollowUp> {
- return Object.fromEntries(findings.map(f=>[f.id,previous[f.id]??{action:suggestedAction(f.question, f.answer.value),party:DEFAULT_RESPONSIBLE_PARTY}]));
+export function reconcile(findings:readonly Finding[],previous:Record<string,FollowUp>):Record<string,FollowUp> {
+ return Object.fromEntries(findings.map(f=>[f.id,previous[f.id]??{action:f.suggestedAction,party:f.defaultResponsibleParty}]));
 }
