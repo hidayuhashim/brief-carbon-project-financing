@@ -1,6 +1,9 @@
 import React, {useEffect, useRef, useState} from "react";
 import {blank, example, sections, questions, choices, validate, evaluate, reconcile, type Assessment, type Finding, type FollowUp, type Profile} from "./domain";
 import "./styles.css";
+import {QUESTIONNAIRE_VERSION, assessorInstructions, responses} from "./config/questionnaire";
+import {projectTypes, developmentStages} from "./config/profile";
+import {RULES_VERSION, ruleId, suggestedAction, DEFAULT_RESPONSIBLE_PARTY} from "./config/rules";
 type Result={snapshot:Assessment;findings:Finding[];date:string};
 const steps=["Profile","Readiness","Revenue","Risk","Financing","Review"];
 export default function App(){
@@ -35,7 +38,7 @@ export default function App(){
   const snapshot=structuredClone(a), findings=evaluate(snapshot);
   setFollow(old=>reconcile(findings,old));setResult({snapshot,findings,date:new Date().toLocaleString()});setStale(false);setView("results");
  }
- function field(key:keyof Profile,label:string,options?:string[]){
+ function field(key:keyof Profile,label:string,options?:readonly string[]){
   const id="profile-"+key;
   return <div className="field"><label htmlFor={id}>{label}</label>{options?
    <select id={id} value={a.profile[key]} onChange={e=>profile(key,e.target.value)} aria-invalid={!!errors[key]} aria-describedby={errors[key]?id+"-error":undefined}><option value="">Select an option</option>{options.map(o=><option key={o}>{o}</option>)}</select>
@@ -46,11 +49,11 @@ export default function App(){
   return <div className="answer-record">{questions.map(q=><section key={q.id}><h4>{q.prompt}</h4><p><strong>{data.answers[q.id].value}</strong></p><p>{data.answers[q.id].note||"No supporting evidence recorded."}</p>{data.answers[q.id].value==="Not applicable"&&<p>Applicability explanation: {data.answers[q.id].reason}</p>}{view==="form"&&<button className="link" onClick={()=>{setErrors({});setStep(q.section+1);}}>Edit answer</button>}</section>)}</div>;
  }
  function finding(f:Finding){
-  const entry=follow[f.id]??{action:f.question.action,party:"To be discussed"};
+  const entry=follow[f.id]??{action:suggestedAction(f.question, f.answer.value),party:DEFAULT_RESPONSIBLE_PARTY};
   return <article key={f.id} className={"finding "+(f.answer.value==="Unknown"?"info":"amber")}>
    <div className="eyebrow">{f.kind}</div><h4>{f.question.prompt}</h4><p>{f.explanation}</p>
    <p><strong>Recorded answer:</strong> {f.answer.value}</p><p><strong>Evidence:</strong> {f.answer.note||"No supporting evidence recorded."}</p>
-   <small>Question: {f.question.id} · Rule: draft-1/{f.question.id}/{f.answer.value}</small>
+   <small>Question: {f.question.id} · Rule: {ruleId(f.question.id, f.answer.value)}</small>
    <div className="field no-print"><label htmlFor={f.id+"-action"}>Proposed next action — for review</label><textarea id={f.id+"-action"} value={entry.action} onChange={e=>setFollow({...follow,[f.id]:{...entry,action:e.target.value}})}/></div>
    <div className="field no-print"><label htmlFor={f.id+"-party"}>Proposed responsible party</label><input id={f.id+"-party"} value={entry.party} onChange={e=>setFollow({...follow,[f.id]:{...entry,party:e.target.value}})}/></div>
    <div className="print-only"><p><strong>Proposed next action:</strong> {entry.action}</p><p><strong>Proposed responsible party:</strong> {entry.party}</p></div>
@@ -65,21 +68,21 @@ export default function App(){
    {Object.keys(errors).length>0&&<div role="alert" ref={errorBox} tabIndex={-1} className="error-summary"><strong>Please review the following:</strong><ul>{Object.entries(errors).map(([key,msg])=><li key={key}>{questions.find(q=>q.id===key)?.prompt??key}: {msg}</li>)}</ul></div>}
    {view==="form"&&<>
     {step===0?<section className="card"><p className="muted">Use an anonymised case reference. Required fields are labelled below.</p><div className="form-grid">
-     {field("reference","Case reference (required)")}{field("type","Project type (required)",["Mangrove restoration","Forestry / ecosystem restoration","Waste / methane","Industrial emissions reduction","Other"])}
+     {field("reference","Case reference (required)")}{field("type","Project type (required)",projectTypes)}
      {a.profile.type==="Other"&&field("other","Describe project type (required)")}
-     {field("location","State or location (required)")}{field("stage","Development stage (required)",["Concept","Feasibility","Development / approvals","Implementation","Issuance / operation"])}
-    </div><div className="field"><label htmlFor="obstacle">Known financing obstacle (optional)</label><textarea id="obstacle" placeholder="Briefly describe where progress has stalled, if known." value={a.profile.obstacle} onChange={e=>profile("obstacle",e.target.value)}/></div></section>
+     {field("location","State or location (required)")}{field("stage","Development stage (required)",developmentStages)}
+    </div><div className="field"><label htmlFor="obstacle">Reported financing obstacle (optional)</label><textarea id="obstacle" placeholder="Briefly describe where progress has stalled, if known." value={a.profile.obstacle} onChange={e=>profile("obstacle",e.target.value)}/></div></section>
     :step===5?<section className="card"><h2>{a.profile.reference}</h2><p>{a.profile.type==="Other"?a.profile.other:a.profile.type} · {a.profile.location} · {a.profile.stage}</p><p>{a.profile.obstacle||"No financing obstacle recorded."}</p><button className="link" onClick={()=>setStep(0)}>Edit project profile</button>{record(a)}</section>
-    :<><p className="section-intro">Record what is known today. Select <strong>Unknown</strong> when information is unavailable; this is different from reporting a gap.</p>{questions.filter(q=>q.section===step-1).map((q,i)=><fieldset className="card question" key={q.id} aria-describedby={q.id+"-help"+(errors[q.id]?" "+q.id+"-error":"")}><legend><span className="question-number">Question {i+1}</span><span>{q.prompt}</span></legend><p className="muted" id={q.id+"-help"}>{q.help}</p><div className="choices">{choices.map(c=><label key={c} className={a.answers[q.id].value===c?"selected":""}><input type="radio" name={q.id} checked={a.answers[q.id].value===c} onChange={()=>answer(q.id,"value",c)}/>{c}</label>)}</div>
+    :<><details className="card"><summary>How to answer these questions</summary>{assessorInstructions.map(instruction=><p key={instruction}>{instruction}</p>)}<dl>{responses.map(response=><React.Fragment key={response.code}><dt><strong>{response.label}</strong></dt><dd>{response.meaning}</dd></React.Fragment>)}</dl></details>{questions.filter(q=>q.section===step-1).map((q,i)=><fieldset className="card question" key={q.id} aria-describedby={q.id+"-help"+(errors[q.id]?" "+q.id+"-error":"")}><legend><span className="question-number">Question {i+1}</span><span>{q.prompt}</span></legend><p className="muted" id={q.id+"-help"}>{q.interpretation}</p><div className="choices">{choices.map(c=><label key={c} className={a.answers[q.id].value===c?"selected":""}><input type="radio" name={q.id} checked={a.answers[q.id].value===c} onChange={()=>answer(q.id,"value",c)}/>{c}</label>)}</div>
      {errors[q.id]&&<p className="error" id={q.id+"-error"}>{errors[q.id]}</p>}
      {a.answers[q.id].value==="Not applicable"&&<div className="field"><label htmlFor={q.id+"-reason"}>Why does this question not apply? (required)</label><textarea id={q.id+"-reason"} value={a.answers[q.id].reason} onChange={e=>answer(q.id,"reason",e.target.value)}/></div>}
-     <div className="field"><label htmlFor={q.id+"-note"}>Evidence note (optional)</label><small id={q.id+"-note-help"}>Record the source, date and relevant details.</small><textarea id={q.id+"-note"} aria-describedby={q.id+"-note-help"} value={a.answers[q.id].note} onChange={e=>answer(q.id,"note",e.target.value)}/></div>
+     <div className="field"><label htmlFor={q.id+"-note"}>Evidence note (optional)</label><small id={q.id+"-note-help"}>{q.evidencePrompt}</small><textarea id={q.id+"-note"} aria-describedby={q.id+"-note-help"} value={a.answers[q.id].note} onChange={e=>answer(q.id,"note",e.target.value)}/></div>
     </fieldset>)}</>}
     <div className="bottom-bar no-print"><button onClick={()=>{setErrors({});if(step===0)setView("start");else setStep(step-1);}}>← Back</button>{step<5?<button className="primary" onClick={next}>Continue →</button>:<button className="primary" onClick={generate}>Generate diagnostic summary →</button>}</div>
     {stale&&result&&<p className="muted no-print">Your inputs have changed. Regenerate the summary before printing.</p>}
    </>}
    {view==="results"&&result&&<>
-    <section className="card"><h2>{result.snapshot.profile.reference}</h2><p>{result.snapshot.profile.type==="Other"?result.snapshot.profile.other:result.snapshot.profile.type} · {result.snapshot.profile.location} · {result.snapshot.profile.stage}</p><p>{result.snapshot.profile.obstacle||"No financing obstacle recorded."}</p><small>Generated {result.date} · Questionnaire draft-1 · Rules draft-1</small></section>
+    <section className="card"><h2>{result.snapshot.profile.reference}</h2><p>{result.snapshot.profile.type==="Other"?result.snapshot.profile.other:result.snapshot.profile.type} · {result.snapshot.profile.location} · {result.snapshot.profile.stage}</p><p>{result.snapshot.profile.obstacle||"No financing obstacle recorded."}</p><small>Generated {result.date} · Questionnaire {QUESTIONNAIRE_VERSION} · Rules {RULES_VERSION}</small></section>
     <div className="notice">This diagnostic organises reported financing gaps for discussion. Findings require stakeholder validation. A reported gap does not establish a cause or a need for government support.</div>
     <h2>Potential gaps and incomplete elements</h2>
     {result.findings.every(f=>f.answer.value==="Unknown")&&<p className="card">No potential gaps or incomplete elements were identified from the recorded answers. This does not establish investment readiness. Review missing information below.</p>}

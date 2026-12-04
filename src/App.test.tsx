@@ -62,3 +62,27 @@ describe('assessment screens', () => {
     expect(screen.getByRole('button',{name:/Start an assessment/})).toBeTruthy();
   });
 });
+
+describe('approved questionnaire in the existing flow', () => {
+  it('renders 5/3/2/4 questions, exact guidance and evidence prompts, then all 14 answers', async () => {
+    const {questions, assessorInstructions}=await import('./config/questionnaire');
+    render(<App/>); click('Explore fictional example');click(/Continue/);
+    for(let section=0;section<4;section++) {
+      const configured=questions.filter(q=>q.section===section);
+      expect(screen.getAllByRole('group').filter(element=>element.tagName==='FIELDSET')).toHaveLength([5,3,2,4][section]);
+      for(const q of configured) {
+        expect(screen.getByRole('group',{name:new RegExp(q.prompt.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'))})).toBeTruthy();
+        expect(screen.getByText(q.interpretation)).toBeTruthy();
+        expect(screen.getByText(q.evidencePrompt)).toBeTruthy();
+      }
+      fireEvent.click(screen.getByText('How to answer these questions'));
+      for(const instruction of assessorInstructions) expect(screen.getByText(instruction)).toBeTruthy();
+      click(/Continue/);
+    }
+    for(const q of questions) expect(screen.getByRole('heading',{name:q.prompt})).toBeTruthy();
+    click(/Generate diagnostic summary/);
+    for(const q of questions) expect(screen.getAllByRole('heading',{name:q.prompt}).length).toBeGreaterThan(0);
+    expect(screen.getByText(/Questionnaire pilot-draft-2 · Rules pilot-draft-2/)).toBeTruthy();
+    expect(screen.getByText('Question: PR-01 · Rule: pilot-draft-2/PR-01/partly')).toBeTruthy();
+  });
+});
