@@ -2,7 +2,7 @@
 
 **Capstone:** Enabling Carbon Project Financing to Support Malaysia’s Carbon Market Development.  
 **Working MVP name:** Carbon Project Financing Gap Diagnostic.  
-**Status:** Proposed architecture for pilot implementation.  
+**Status:** Approach 1 storage scope agreed; detailed design and independent review remain pending.  
 **Source brief:** `Md file AI.docx`.
 
 ## 1. Purpose and boundaries
@@ -13,13 +13,29 @@ The MVP covers project readiness, revenue certainty, risk allocation and financi
 
 Version 1 has no accounts, database, backend API, document uploads, AI assessment, external integrations, live prices or cross-project analytics. Developers and financiers contribute through facilitated assessments rather than separate interfaces.
 
+## Delivery phases — agreed 1 December 2026
+
+**Phase 1: Approach 1 — session-only MVP.** Complete and validate the approved assessment flow, deterministic diagnostics, editable follow-up actions and print/PDF output. Data remains in memory; refreshing or closing clears entries. No save/reopen controls, database or accounts are included.
+
+Phase 1 is complete when:
+- The questionnaire and rule wording have been agreed for pilot use, with untested assumptions labelled.
+- Independent design/ticket and code reviews have been completed and findings addressed.
+- Automated tests and the production build pass at the release commit.
+- Real-browser checks cover navigation, validation, mobile layout, keyboard access and print output.
+- The officer completes a task-based acceptance test and accepts the pilot release.
+- Known limitations are documented and the deployed release is verified.
+
+**Phase 2: Approach 2 — file save and reopen.** Begin after Phase 1 completion. Add user-initiated export and import of a structured assessment file, retaining the browser-based architecture. This is planned follow-on work, not implemented functionality.
+
+Before Phase 2 coding, review a small design and ticket set covering a versioned file format, runtime validation, unsupported versions, malformed files, confirmation before replacing active work, evidence handling and regeneration of findings from imported answers. Imported findings must not be trusted as authoritative; recompute them under the applicable supported rules. Define how draft answers and edited follow-ups are preserved. No accounts, database or online storage are implied.
+
 ## 2. Technology decisions
 
 | Area | Proposed choice | Reason |
 | --- | --- | --- |
 | Language | TypeScript with strict type checking | Make answer and finding states explicit |
 | UI | React with Vite | Small static browser application |
-| State | React context and useReducer | Preserve one assessment across views without additional state libraries |
+| State | App-local React state; reducer only if needed | Preserve one assessment across views without additional state libraries |
 | Navigation | Local view state | Three views do not require URL routing |
 | Styling | Plain CSS with print styles | Responsive and printable output |
 | Rules | Pure TypeScript functions | Explainable behaviour independent of UI |
@@ -65,8 +81,6 @@ Navigating between views preserves answers. Refreshing or closing the page clear
 src/
   app/
     App.tsx
-    AssessmentContext.tsx
-    assessmentReducer.ts
   components/
     QuestionField.tsx
     EvidenceNote.tsx
@@ -300,7 +314,7 @@ Do not add cross-case dashboards, support-programme matching or automated policy
 - Confirm the primary user and professional-English interface.
 - Finalise the minimum questionnaire and profile options.
 - Review draft explanations and suggested actions with stakeholders.
-- Confirm React with Vite and the in-memory data limitation.
+- In-memory storage is agreed for Phase 1; validate the remaining technical design through independent review.
 - Select suitable anonymised pilot cases.
 
 Keep these decisions within the agreed MVP scope.
