@@ -2,7 +2,7 @@
 
 **Capstone:** Enabling Carbon Project Financing to Support Malaysia’s Carbon Market Development.  
 **Working MVP name:** Carbon Project Financing Gap Diagnostic.  
-**Status:** Approach 1 storage scope agreed; detailed design and independent review remain pending.  
+**Status:** Phase 1 design independently reviewed under P1-02 on 4 December 2026; software and methodology validation remain separate.  
 **Source brief:** `Md file AI.docx`.
 
 ## 1. Purpose and boundaries
@@ -43,7 +43,7 @@ Before Phase 2 coding, review a small design and ticket set covering a versioned
 | Source | Existing GitHub repository | Keep code and documentation together |
 | Hosting | Vercel static deployment | Serve the Vite build without a server |
 
-TypeScript, GitHub and Vercel are confirmed by the brief. The remaining choices are implementation proposals, subject to pilot needs.
+TypeScript, GitHub and Vercel are confirmed by the brief. React/Vite, plain CSS and App-local state match the existing prototype and are the Phase 1 baseline. No component extraction or state-library migration is required solely to match this document.
 
 ## 3. Components and data flow
 
@@ -112,7 +112,7 @@ vite.config.ts
 architecture.md
 ```
 
-Keep question wording and rule configuration outside React components. Do not add infrastructure for excluded features.
+This folder tree is illustrative, not an implementation checklist. Retain `src/App.tsx`, `src/domain.ts` and existing styles where suitable; P1-03 separates approved configuration only. Keep question wording and rule configuration outside React components. Do not add infrastructure for excluded features.
 
 ## 6. Domain model
 
@@ -142,7 +142,7 @@ interface QuestionDefinition {
   prompt: string;
   helpText?: string;
   evidencePrompt?: string;
-  ruleId: string;
+  ruleFamily: string; // pilot-draft-2/{questionId}; append response code
 }
 
 interface Answer {
@@ -177,6 +177,7 @@ interface FollowUp {
   findingId: string;
   proposedAction: string;
   proposedResponsibleParty: string;
+  needsReview: boolean;
 }
 
 interface DiagnosticResult {
@@ -188,13 +189,13 @@ interface DiagnosticResult {
 }
 ```
 
-Keep follow-up edits separately from generated findings. Stable finding IDs should derive from question ID and finding kind. On regeneration, retain edits only for findings that still exist with that same identity. Remove stale edits for resolved or reclassified findings.
+Keep follow-up edits separately from generated findings. Stable finding IDs should derive from question ID and finding kind. On regeneration, retain edits only for findings that still exist with that same identity. Remove stale edits for resolved or reclassified findings. For a retained finding, compare its evidence note/applicability reason and all project-profile fields with the previous successful generation snapshot. Any such context change sets `needsReview`; a fictional-marker change also does so. Preserve that flag across repeated regeneration until the user explicitly acknowledges reviewing the action. New findings start unflagged. P1-06 implements this behaviour; see system design section 10.
 
 Questionnaire and rule versions identify which draft produced a printed summary. They do not imply that the methodology has been validated.
 
 ## 7. Question configuration and validation
 
-The final question set remains an open decision. Draft prompts should examine:
+`questionnaire-spec.md` (`pilot-draft-2`) is the officer-approved pilot configuration: 14 questions (5 readiness, 3 revenue, 2 risk allocation, 4 financing structure). P1-03 implements it; the current prototype still uses 11 questions. Its exact wording, helper interpretations, evidence prompts, action prefixes, profile options, limits and response codes take precedence over the illustrative areas below:
 
 | Dimension | Areas to examine |
 | --- | --- |
@@ -205,7 +206,7 @@ The final question set remains an open decision. Draft prompts should examine:
 
 Each question supports all five response options and an optional evidence note. A blank answer is an input error, distinct from an explicit Unknown answer. Not applicable requires an explanation. Other project type requires a description.
 
-Required profile fields and the project type and stage options must be finalised before implementation. Proposed required fields are case reference, project type, location and development stage.
+Required profile fields, project types, stages and field limits are approved in questionnaire-spec.md sections 6–7. Do not request approval of unchanged options again.
 
 Questions should examine one issue at a time. Avoid requiring a particular contract, funding instrument or commercial arrangement for every project.
 
@@ -223,7 +224,7 @@ Implement `evaluateAssessment` as a pure function over validated assessment data
 
 Each rule provides an explanation and a suggested action for review. Each finding links back to the question, answer, evidence note and rule ID. Empty evidence notes should display “No supporting evidence recorded”; they must not silently change the answer or prove that a barrier exists.
 
-Examples of draft action wording include “Clarify the cost estimate and its assumptions” and “Discuss the reported allocation of delivery risk with the relevant parties.” These are untested suggestions, not established remedies.
+Use the exact explanations and response-dependent action prefixes in questionnaire-spec.md section 3. Examples of draft action wording include “Clarify the cost estimate and its assumptions” and “Discuss the reported allocation of delivery risk with the relevant parties.” These are untested suggestions, not established remedies.
 
 Do not:
 
@@ -248,7 +249,7 @@ The results view contains:
 - Questionnaire and rule versions.
 - The statement: “This diagnostic organises reported financing gaps for discussion. Findings require stakeholder validation.”
 
-When an assessment answer or project field changes, mark the generated result as out of date. Disable printing until regeneration so that printed findings match the recorded inputs. Edits to follow-up actions update the printable summary directly.
+When an assessment answer or project field changes, mark the generated result as out of date. Disable the app print action until regeneration so that printed findings match the recorded inputs. Browser print shortcuts cannot be disabled: P1-09 must render only a clear “No current diagnostic summary” notice for a start, unfinished, failed-without-result or stale state, rather than an old summary or partial assessment. A current result prints its snapshot and follow-ups, including unresolved review flags. Invalid action/party fields block the app print action; browser shortcuts print a correction notice until fixed (P1-06/P1-09). Edits to follow-up actions update the printable summary directly.
 
 Use only the current generated input snapshot in the results display. Do not combine an old result with subsequently edited answers.
 
@@ -281,7 +282,7 @@ Proposed package scripts are `dev`, `build`, `preview` and `test`.
 
 Run TypeScript checking as part of the build. No server functions, database or environment variables are required. With local view state, deep-link routing rewrites are unnecessary.
 
-This document does not create an application or deploy it. The hosting audience and deployment connection remain to be confirmed when deployment begins.
+The existing prototype and specification were merged to main in PR #2 at the user’s request. Vercel preview readiness was previously recorded; a main-branch merge may trigger the connected deployment. That does not establish pilot acceptance. Preserve existing audience settings, and verify the exact deployment and release checks under P1-12.
 
 ## 13. Verification and pilot
 
@@ -309,12 +310,12 @@ Outside the application, the officer should validate whether a flagged issue act
 
 Do not add cross-case dashboards, support-programme matching or automated policy recommendations to version 1.
 
-## 15. Decisions before implementation
+## 15. Decisions and remaining validation
 
-- Confirm the primary user and professional-English interface.
-- Finalise the minimum questionnaire and profile options.
-- Review draft explanations and suggested actions with stakeholders.
-- In-memory storage is agreed for Phase 1; validate the remaining technical design through independent review.
-- Select suitable anonymised pilot cases.
+- Baseline: Ministry of Economy policy officer, professional-English interface, session-only Phase 1 and existing React/Vite App-local state.
+- Officer-approved: the 14-question pilot specification, profile options and limits; see questionnaire-spec.md.
+- Independent design review and dispositions: docs/ticket-02-review.md.
+- Stakeholder validation of questions and suggested actions, and selection of anonymised cases, remain outstanding research work; they do not prevent implementing the labelled draft with fictional inputs.
+- Software review, real-browser verification and user acceptance remain P1-03 through P1-12 work.
 
 Keep these decisions within the agreed MVP scope.

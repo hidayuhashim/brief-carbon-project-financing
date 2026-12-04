@@ -1,9 +1,9 @@
 # System Design — Carbon Project Financing Gap Diagnostic
 
 **Capstone:** Enabling Carbon Project Financing to Support Malaysia’s Carbon Market Development.  
-**Status:** Approach 1 storage scope agreed; detailed design and independent review remain pending.  
+**Status:** Phase 1 design independently reviewed under P1-02 on 4 December 2026; implementation verification and stakeholder validation remain pending.  
 **Scope:** MVP only.  
-**Reference:** `Md file AI.docx`, `architecture.md`, and the clickable prototype on `feat/clickable-mockup`.
+**Reference:** `Md file AI.docx`, `architecture.md`, `questionnaire-spec.md` and the prototype now on `main`.
 
 ## 1. Purpose
 
@@ -96,16 +96,16 @@ The initial architecture proposed context and a reducer. The prototype uses App-
 | --- | --- | --- |
 | Start | Blank assessment or fictional example | Selection opens Profile |
 | Profile | Reference, type, location, stage; optional obstacle | Required fields complete; Other described |
-| Project readiness | Costs, rights/approvals, methodology | Each question answered; required explanations complete |
+| Project readiness | PR-01–PR-05: costs, rights, approval status, methodology, verification pathway | Each question answered; required explanations complete |
 | Revenue certainty | Issuance timing, revenue assumptions, sales approach | Same validation |
 | Risk allocation | Material risks and responsibilities | Same validation |
-| Financing structure | Funding amount/timing, sources, returns | Same validation |
+| Financing structure | FS-01–FS-04: funding amount, timing, sources, returns | Same validation |
 | Review | All recorded answers; links to edit | Entire assessment valid before generation |
 | Results | Findings, missing information, proposed actions and parties | Edit, print or clear |
 
 Back navigation retains work. Continuing validates the active section. Generating validates the entire assessment again. Replacing or clearing work requires confirmation.
 
-The progress indicator shows location; it does not calculate project readiness.
+The progress indicator shows location; it does not calculate project readiness. The 14-question wording, helper interpretations, evidence prompts, assessor instructions, action prefixes and profile options are specified in questionnaire-spec.md. P1-03 must expose these through existing form/review/results views without adding screens.
 
 ## 6. State transitions
 
@@ -129,7 +129,7 @@ On any profile, answer or evidence change after generation:
 
 Editing proposed actions or parties does not rerun diagnostic rules. These edits belong to the follow-up discussion, not the evidence-based classification.
 
-Refreshing or closing the page loses active work. The application must explain this before users begin. Browser print commands outside the application cannot be blocked; print styling should avoid implying that an unfinished form is a completed diagnostic.
+Refreshing or closing the page loses active work. The application must explain this before users begin. Browser print commands outside the application cannot be blocked. For start, unfinished, stale or failed-without-current-result states, print only a clear “No current diagnostic summary” notice, with no partial form or outdated findings. A still-valid prior result may remain available after a failed regeneration if its inputs are unchanged; if inputs changed, mark it stale and apply the notice. P1-09 verifies these paths.
 
 ## 7. Logical data model
 
@@ -149,7 +149,7 @@ These are in-memory objects, not database tables.
 
 Current finding IDs use `questionId:answerValue`. The draft result displays `draft-1` versions and derives a readable rule reference.
 
-Proposed refinement: define version constants centrally and store them in the result object. A rule or question meaning change must increment the relevant version. Do not reuse a question ID for a different diagnostic concept.
+Approved target: use `pilot-draft-2` questionnaire and rule constants from questionnaire-spec.md. Finding identity is `{questionId}:{findingKind}`; rule identity is `pilot-draft-2/{questionId}/{responseCode}`. Display labels remain Yes/Partly/No/Unknown/Not applicable, mapped explicitly to the specified lowercase response codes. P1-03 centralises configuration; P1-05 captures versions in the immutable result snapshot. A rule or question meaning change must increment the relevant version. Do not reuse a question ID for a different diagnostic concept.
 
 The result snapshot must remain independent of later input edits. Follow-up edits are separate and may be included in print output.
 
@@ -165,7 +165,7 @@ Current evidence is one optional text note. If interviews show that structured t
 
 `evaluate(validAssessment)` returns findings without changing inputs or making network requests. Validation failure prevents a result.
 
-`reconcile(findings, previousFollowUps)` returns actions for current finding identities and removes obsolete entries.
+`reconcile(findings, previousFollowUps, previousSnapshot, nextSnapshot)` (or an equivalent pure helper) returns current follow-ups, removing obsolete identities and marking retained edits for review when context changes. This is a target contract, not the current two-argument implementation.
 
 ### Interpretation rules
 
@@ -209,9 +209,11 @@ Already present:
 Proposed hardening before a broader pilot:
 - Check runtime response values against the allowed set.
 - Validate profile option values, not just non-empty strings.
-- Set practical input length limits, agreed with users, and test long notes.
+- Apply the approved limits in questionnaire-spec.md section 7 to profile, evidence and applicability fields under P1-04; retain over-limit entries and show errors rather than truncating.
+- Apply action/party limits to editable follow-ups under P1-06 and block app printing when follow-ups are invalid. P1-09 must prevent a browser shortcut from printing an apparently valid summary in this state.
 - Catch unexpected generation failures and show a recoverable message without falsely claiming success.
 - Keep assessment content out of error logs.
+- Publish a generated snapshot and reconciled follow-ups together only after all preparation succeeds. On initial failure keep the draft and show retry/edit feedback. On regeneration failure preserve the draft, previous snapshot and action edits, marking the result stale only if inputs changed. Do not present partial findings as a successful result.
 
 There is no server validation because there is no server processing. Browser validation supports a research workflow; it cannot provide authoritative fraud prevention or trusted certification.
 
@@ -219,7 +221,9 @@ There is no server validation because there is no server processing. Browser val
 
 Current behaviour retains an edited action when its finding ID remains unchanged and removes it when the answer changes category or the finding disappears.
 
-Proposed refinement: if an answer’s note changes but its category stays the same, preserve the action with a “Review after evidence change” indicator. Otherwise an old action could remain after its supporting context has changed.
+Target under P1-06: for the same finding identity, preserve the action and party. Compare the question’s note and applicability reason, all profile fields and the fictional marker against the previous successful result snapshot; a change marks the retained action “Review after evidence change”. Any profile/fictional change marks all retained actions. New or reclassified findings use fresh suggestions.
+
+Store a `needsReview` flag per follow-up. Repeated regeneration without further edits must retain an unacknowledged flag. A “Reviewed against current evidence” control explicitly clears it; editing text alone does not. A subsequent context change sets it again. Unresolved flags do not block printing, but must appear with their actions in the output. Validate edited action and party limits before acknowledging or printing; retain invalid text and provide field errors. P1-09 prints a correction notice rather than a completed summary if follow-ups exceed approved limits.
 
 Proposed actions and parties are suggestions for discussion. An editable party name does not assign institutional responsibility or send a referral.
 
@@ -255,7 +259,7 @@ Required statement:
 | Concern | Design |
 | --- | --- |
 | Source repository | `hidayuhashim/brief-carbon-project-financing` |
-| Current application branch | `feat/clickable-mockup` |
+| Integration branch | `main`; prototype and specification merged via PR #2 |
 | Build | `npm ci`, `npm test`, `npm run build` |
 | Build output | `dist` |
 | Runtime | Static React application; rules execute in the browser |
@@ -267,7 +271,7 @@ Required statement:
 
 The preview deployment for commit `ca66513` was verified READY, and the HTML and JavaScript assets were fetched successfully. This is deployment evidence, not proof of visual correctness in every browser.
 
-GitHub pull request #1 remains the review location. This design draft does not merge the code or promote the preview.
+PR #2 merged the existing prototype, design and specification into main at user request (merge commit `883c18b6f3fa901ad39248f86389fe2e2ed50d2c`). This did not complete independent code review or pilot acceptance. P1-11A must review the historical prototype diff from `c3d302c359ae2d9ec978bcf444589ac8767c35c3` to `ca665131c9b764df5ece1db1b3c6e733dba68662`, then changes from that prototype commit to its candidate commit. Do not compare the already-merged prototype with current main and conclude there was no code to review.
 
 ## 14. Verification and definition of done
 
@@ -279,7 +283,7 @@ Recorded prototype evidence:
 These UI tests use a simulated DOM. They do not establish real-browser rendering, mobile layout or printed pagination.
 
 Before calling the pilot implementation complete:
-1. Review the draft questionnaire and action wording with the officer.
+1. Use the officer-approved questionnaire and action wording in questionnaire-spec.md; do not request repeat approval of unchanged content. Material methodology revisions require separate agreement and stakeholder validation.
 2. Test blank, fictional, all-Yes, all-Unknown and Not applicable journeys.
 3. Verify resolved and reclassified findings remove obsolete actions.
 4. Check keyboard navigation, mobile layout, long text and actual print output.
@@ -304,9 +308,9 @@ The MVP supplies a consistent case summary to support these steps. It does not r
 | Decision | Current recommendation / assumption |
 | --- | --- |
 | Storage approach | Agreed: session-only in Phase 1; file save/reopen in Phase 2 after Phase 1 completion |
-| Questionnaire ready for fieldwork? | No; wording and response interpretation remain draft |
+| Questionnaire status | 14-question pilot wording/limits officer-approved; independent design review recorded in docs/ticket-02-review.md; stakeholder validation remains pending |
 | Structured evidence fields needed? | Test the current note field before expanding |
-| Retain actions after evidence changes? | Proposed review indicator; not implemented |
+| Retain actions after evidence changes? | Defined in section 10; P1-06 implements review flags and acknowledgement |
 | Record confirmed barriers or intervention types? | Keep in officer-led analysis unless scope is explicitly expanded |
 | Release audience | Confirm intended reviewers and stakeholder access |
 | Production readiness | Independent review and real-browser checks remain open |
@@ -317,4 +321,5 @@ The MVP supplies a consistent case summary to support these steps. It does not r
 - `architecture.md` records the initial technical blueprint.
 - This draft explains the system behaviour and explicitly distinguishes existing implementation from proposed refinements.
 - Tickets define individual changes and acceptance checks.
-- Following agreement, align the architecture with the final design so documents do not give conflicting implementation instructions.
+- questionnaire-spec.md is authoritative for approved question wording, response mapping, profile options and limits.
+- docs/ticket-02-review.md records the independent review and dispositions. The original brief is retained as the source artifact; subsequent approved decisions in the specification and design refine its illustrative questions without expanding scope.
