@@ -206,10 +206,12 @@ Already present:
 - Field-level messages and an error summary.
 - Full-assessment validation before generation.
 
-Proposed hardening before a broader pilot:
-- Check runtime response values against the allowed set.
-- Validate profile option values, not just non-empty strings.
-- Apply the approved limits in questionnaire-spec.md section 7 to profile, evidence and applicability fields under P1-04; retain over-limit entries and show errors rather than truncating.
+P1-04 implemented and independently reviewed hardening:
+- Runtime response values and profile options are checked against the approved sets.
+- Approved reference/Other/location/obstacle/note/reason limits are applied with raw JavaScript length. Required text rejects whitespace-only values without rewriting stored entries.
+- Over-limit entries remain editable and untruncated; associated field errors and counts identify the required correction. Hidden conditional values are retained and validated only when active.
+
+Remaining hardening before a broader pilot:
 - Apply action/party limits to editable follow-ups under P1-06 and block app printing when follow-ups are invalid. P1-09 must prevent a browser shortcut from printing an apparently valid summary in this state.
 - Catch unexpected generation failures and show a recoverable message without falsely claiming success.
 - Keep assessment content out of error logs.

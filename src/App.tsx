@@ -3,6 +3,7 @@ import {blank, example, sections, questions, choices, validate, evaluate, reconc
 import "./styles.css";
 import {QUESTIONNAIRE_VERSION, assessorInstructions, responses} from "./config/questionnaire";
 import {projectTypes, developmentStages} from "./config/profile";
+import {fieldLimits, profileLabels} from "./config/validation";
 import {RULES_VERSION, ruleId, suggestedAction, DEFAULT_RESPONSIBLE_PARTY} from "./config/rules";
 type Result={snapshot:Assessment;findings:Finding[];date:string};
 const steps=["Profile","Readiness","Revenue","Risk","Financing","Review"];
@@ -38,11 +39,19 @@ export default function App(){
   const snapshot=structuredClone(a), findings=evaluate(snapshot);
   setFollow(old=>reconcile(findings,old));setResult({snapshot,findings,date:new Date().toLocaleString()});setStale(false);setView("results");
  }
+ function errorLabel(key:string){
+  const [questionId,part]=key.split(".");
+  const q=questions.find(q=>q.id===questionId);
+  return q ? q.prompt+(part==="note"?" — Evidence note":part==="reason"?" — Not applicable explanation":"") : profileLabels[key as keyof typeof profileLabels]??key;
+ }
  function field(key:keyof Profile,label:string,options?:readonly string[]){
   const id="profile-"+key;
+  const limit=key==="reference"||key==="other"||key==="location" ? fieldLimits[key] : undefined;
+  const described=[limit?id+"-limit":"",errors[key]?id+"-error":""].filter(Boolean).join(" ")||undefined;
   return <div className="field"><label htmlFor={id}>{label}</label>{options?
-   <select id={id} value={a.profile[key]} onChange={e=>profile(key,e.target.value)} aria-invalid={!!errors[key]} aria-describedby={errors[key]?id+"-error":undefined}><option value="">Select an option</option>{options.map(o=><option key={o}>{o}</option>)}</select>
-   :<input id={id} value={a.profile[key]} onChange={e=>profile(key,e.target.value)} aria-invalid={!!errors[key]} aria-describedby={errors[key]?id+"-error":undefined}/>}
+   <select id={id} value={a.profile[key]} onChange={e=>profile(key,e.target.value)} aria-invalid={!!errors[key]} aria-describedby={described}><option value="">Select an option</option>{options.map(o=><option key={o}>{o}</option>)}</select>
+   :<input id={id} value={a.profile[key]} onChange={e=>profile(key,e.target.value)} aria-invalid={!!errors[key]} aria-describedby={described}/>}
+   {limit&&<small id={id+"-limit"}>{a.profile[key].length.toLocaleString("en-US")} / {limit.toLocaleString("en-US")} characters</small>}
    {errors[key]&&<small id={id+"-error"} className="error">{errors[key]}</small>}</div>;
  }
  function record(data:Assessment){
@@ -65,18 +74,18 @@ export default function App(){
   {view==="start"?<div className="welcome"><span className="pill">A practical tool for policy research</span><h1 ref={heading} tabIndex={-1}>Understand where carbon project financing stalls.</h1><p className="lead">Bring project evidence together, identify what needs clarification, and prepare a structured discussion with stakeholders.</p><div className="dimension-grid">{sections.map((s,i)=><div key={s}><span>0{i+1}</span><h3>{s}</h3></div>)}</div><div className="actions"><button className="primary" onClick={()=>begin(false)}>Start an assessment →</button><button onClick={()=>begin(true)}>Explore fictional example</button></div><p className="muted">Draft questions and rules for testing. This tool does not certify bankability or determine financing eligibility.</p></div>:<>
    {view==="form"&&<nav className="progress no-print" aria-label="Assessment progress">{steps.map((s,i)=><span key={s} className={i===step?"active":i<step?"past":""} aria-current={i===step?"step":undefined}><b>{i<step?"✓":i+1}</b>{s}</span>)}</nav>}
    <div className="title-row"><div><div className="eyebrow">{view==="results"?"Assessment output":step===0?"Start with the context":step===5?"Check before generating":"Dimension "+step+" of 4"}</div><h1 ref={heading} tabIndex={-1}>{view==="results"?"Diagnostic summary":step===0?"Project profile":step===5?"Review your answers":sections[step-1]}</h1></div>{(view==="results"?result?.snapshot.fictional:a.fictional)&&<span className="pill">Fictional example</span>}</div>
-   {Object.keys(errors).length>0&&<div role="alert" ref={errorBox} tabIndex={-1} className="error-summary"><strong>Please review the following:</strong><ul>{Object.entries(errors).map(([key,msg])=><li key={key}>{questions.find(q=>q.id===key)?.prompt??key}: {msg}</li>)}</ul></div>}
+   {Object.keys(errors).length>0&&<div role="alert" ref={errorBox} tabIndex={-1} className="error-summary"><strong>Please review the following:</strong><ul>{Object.entries(errors).map(([key,msg])=><li key={key}>{errorLabel(key)}: {msg}</li>)}</ul></div>}
    {view==="form"&&<>
     {step===0?<section className="card"><p className="muted">Use an anonymised case reference. Required fields are labelled below.</p><div className="form-grid">
      {field("reference","Case reference (required)")}{field("type","Project type (required)",projectTypes)}
      {a.profile.type==="Other"&&field("other","Describe project type (required)")}
      {field("location","State or location (required)")}{field("stage","Development stage (required)",developmentStages)}
-    </div><div className="field"><label htmlFor="obstacle">Reported financing obstacle (optional)</label><textarea id="obstacle" placeholder="Briefly describe where progress has stalled, if known." value={a.profile.obstacle} onChange={e=>profile("obstacle",e.target.value)}/></div></section>
+    </div><div className="field"><label htmlFor="obstacle">Reported financing obstacle (optional)</label><small id="obstacle-limit">{a.profile.obstacle.length.toLocaleString("en-US")} / {fieldLimits.obstacle.toLocaleString("en-US")} characters</small><textarea id="obstacle" aria-invalid={!!errors.obstacle} aria-describedby={"obstacle-limit"+(errors.obstacle?" obstacle-error":"")} placeholder="Briefly describe where progress has stalled, if known." value={a.profile.obstacle} onChange={e=>profile("obstacle",e.target.value)}/>{errors.obstacle&&<small id="obstacle-error" className="error">{errors.obstacle}</small>}</div></section>
     :step===5?<section className="card"><h2>{a.profile.reference}</h2><p>{a.profile.type==="Other"?a.profile.other:a.profile.type} · {a.profile.location} · {a.profile.stage}</p><p>{a.profile.obstacle||"No financing obstacle recorded."}</p><button className="link" onClick={()=>setStep(0)}>Edit project profile</button>{record(a)}</section>
     :<><details className="card"><summary>How to answer these questions</summary>{assessorInstructions.map(instruction=><p key={instruction}>{instruction}</p>)}<dl>{responses.map(response=><React.Fragment key={response.code}><dt><strong>{response.label}</strong></dt><dd>{response.meaning}</dd></React.Fragment>)}</dl></details>{questions.filter(q=>q.section===step-1).map((q,i)=><fieldset className="card question" key={q.id} aria-describedby={q.id+"-help"+(errors[q.id]?" "+q.id+"-error":"")}><legend><span className="question-number">Question {i+1}</span><span>{q.prompt}</span></legend><p className="muted" id={q.id+"-help"}>{q.interpretation}</p><div className="choices">{choices.map(c=><label key={c} className={a.answers[q.id].value===c?"selected":""}><input type="radio" name={q.id} checked={a.answers[q.id].value===c} onChange={()=>answer(q.id,"value",c)}/>{c}</label>)}</div>
      {errors[q.id]&&<p className="error" id={q.id+"-error"}>{errors[q.id]}</p>}
-     {a.answers[q.id].value==="Not applicable"&&<div className="field"><label htmlFor={q.id+"-reason"}>Why does this question not apply? (required)</label><textarea id={q.id+"-reason"} value={a.answers[q.id].reason} onChange={e=>answer(q.id,"reason",e.target.value)}/></div>}
-     <div className="field"><label htmlFor={q.id+"-note"}>Evidence note (optional)</label><small id={q.id+"-note-help"}>{q.evidencePrompt}</small><textarea id={q.id+"-note"} aria-describedby={q.id+"-note-help"} value={a.answers[q.id].note} onChange={e=>answer(q.id,"note",e.target.value)}/></div>
+     {a.answers[q.id].value==="Not applicable"&&<div className="field"><label htmlFor={q.id+"-reason"}>Why does this question not apply? (required)</label><textarea id={q.id+"-reason"} aria-invalid={!!errors[q.id+".reason"]} aria-describedby={q.id+"-reason-limit"+(errors[q.id+".reason"]?" "+q.id+"-reason-error":"")} value={a.answers[q.id].reason} onChange={e=>answer(q.id,"reason",e.target.value)}/><small id={q.id+"-reason-limit"}>{a.answers[q.id].reason.length.toLocaleString("en-US")} / {fieldLimits.reason.toLocaleString("en-US")} characters</small>{errors[q.id+".reason"]&&<small id={q.id+"-reason-error"} className="error">{errors[q.id+".reason"]}</small>}</div>}
+     <div className="field"><label htmlFor={q.id+"-note"}>Evidence note (optional)</label><small id={q.id+"-note-help"}>{q.evidencePrompt}</small><textarea id={q.id+"-note"} aria-invalid={!!errors[q.id+".note"]} aria-describedby={q.id+"-note-help "+q.id+"-note-limit"+(errors[q.id+".note"]?" "+q.id+"-note-error":"")} value={a.answers[q.id].note} onChange={e=>answer(q.id,"note",e.target.value)}/><small id={q.id+"-note-limit"}>{a.answers[q.id].note.length.toLocaleString("en-US")} / {fieldLimits.note.toLocaleString("en-US")} characters</small>{errors[q.id+".note"]&&<small id={q.id+"-note-error"} className="error">{errors[q.id+".note"]}</small>}</div>
     </fieldset>)}</>}
     <div className="bottom-bar no-print"><button onClick={()=>{setErrors({});if(step===0)setView("start");else setStep(step-1);}}>← Back</button>{step<5?<button className="primary" onClick={next}>Continue →</button>:<button className="primary" onClick={generate}>Generate diagnostic summary →</button>}</div>
     {stale&&result&&<p className="muted no-print">Your inputs have changed. Regenerate the summary before printing.</p>}

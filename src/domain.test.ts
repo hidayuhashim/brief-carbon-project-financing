@@ -13,9 +13,9 @@ describe("diagnostic safeguards",()=>{
  });
  it("requires an explanation for not applicable",()=>{
   const a=example();a.answers["PR-01"].value="Not applicable";
-  expect(validate(a)).toHaveProperty("PR-01");
+  expect(validate(a)).toHaveProperty("PR-01.reason");
   a.answers["PR-01"].reason="Not relevant to this fictional stage.";
-  expect(validate(a)).not.toHaveProperty("PR-01");
+  expect(validate(a)).not.toHaveProperty("PR-01.reason");
   expect(evaluate(a).some(f=>f.question.id==="PR-01")).toBe(false);
  });
  it("does not create findings from all yes responses or mutate answers",()=>{

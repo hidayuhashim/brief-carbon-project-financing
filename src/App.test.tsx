@@ -86,3 +86,41 @@ describe('approved questionnaire in the existing flow', () => {
     expect(screen.getByText('Question: PR-01 · Rule: pilot-draft-2/PR-01/partly')).toBeTruthy();
   });
 });
+
+describe('validation feedback and input retention', () => {
+  it('retains an over-limit profile entry, associates its error and permits correction', () => {
+    render(<App/>);click('Explore fictional example');
+    const input=screen.getByLabelText('Case reference (required)') as HTMLInputElement;
+    const long='R'.repeat(101);fireEvent.change(input,{target:{value:long}});click(/Continue/);
+    expect(input.value).toBe(long);expect(input.hasAttribute('maxlength')).toBe(false);
+    expect(input.getAttribute('aria-invalid')).toBe('true');
+    const error=document.getElementById('profile-reference-error');
+    expect(error?.textContent).toContain('100 characters or fewer');
+    expect(input.getAttribute('aria-describedby')).toContain(error?.id);
+    fireEvent.change(input,{target:{value:'CORRECTED'}});click(/Continue/);
+    expect(screen.getByRole('heading',{name:'Project readiness'})).toBeTruthy();
+  });
+  it('retains over-limit optional obstacle text and labels its inline error', () => {
+    render(<App/>);click('Explore fictional example');
+    const input=screen.getByLabelText('Reported financing obstacle (optional)') as HTMLTextAreaElement;
+    fireEvent.change(input,{target:{value:'x'.repeat(2001)}});click(/Continue/);
+    expect(input.value).toHaveLength(2001);expect(input.hasAttribute('maxlength')).toBe(false);
+    expect(input.getAttribute('aria-invalid')).toBe('true');
+    expect(document.getElementById('obstacle-error')?.textContent).toContain('2,000');
+  });
+  it('retains evidence and applicability text, displays separate errors and allows navigation after correction', () => {
+    render(<App/>);click('Explore fictional example');click(/Continue/);
+    fireEvent.click(screen.getAllByRole('radio',{name:'Not applicable'})[0]);
+    const note=screen.getAllByLabelText('Evidence note (optional)')[0] as HTMLTextAreaElement;
+    const reason=screen.getByLabelText('Why does this question not apply? (required)') as HTMLTextAreaElement;
+    fireEvent.change(note,{target:{value:'e'.repeat(4001)}});fireEvent.change(reason,{target:{value:'r'.repeat(1001)}});click(/Continue/);
+    expect(note.value).toHaveLength(4001);expect(reason.value).toHaveLength(1001);
+    expect(note.hasAttribute('maxlength')).toBe(false);expect(reason.hasAttribute('maxlength')).toBe(false);
+    expect(note.getAttribute('aria-invalid')).toBe('true');expect(reason.getAttribute('aria-invalid')).toBe('true');
+    expect(document.getElementById('PR-01-note-error')?.textContent).toContain('4,000');
+    expect(document.getElementById('PR-01-reason-error')?.textContent).toContain('1,000');
+    fireEvent.change(note,{target:{value:'Corrected fictional evidence'}});fireEvent.change(reason,{target:{value:'A valid fictional explanation'}});click(/Continue/);click(/Back/);
+    expect((screen.getAllByLabelText('Evidence note (optional)')[0] as HTMLTextAreaElement).value).toBe('Corrected fictional evidence');
+    expect((screen.getByLabelText('Why does this question not apply? (required)') as HTMLTextAreaElement).value).toBe('A valid fictional explanation');
+  });
+});
