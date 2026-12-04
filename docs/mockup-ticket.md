@@ -1,6 +1,6 @@
 # Ticket: complete clickable assessment mockup
 
-Status: Draft implementation; independent ticket and code review pending.
+Status: Historical prototype ticket. Merged to main at user request via PR #2; independent software review and real-browser checks remain pending under P1-11A and P1-08/P1-09. P1-02 reviews the design/ticket plan only.
 
 ## Outcome
 A policy officer can explore a fictional case or enter an anonymised case, move through four diagnostic dimensions, review inputs, and print a transparent summary.
@@ -32,7 +32,7 @@ Browser memory only. Public source contains fictional demonstration data only.
 ## Risks
 Draft questions may mislead unless clearly labelled. Refresh clears work. Self-reported answers cannot establish confirmed barriers, causes, eligibility or policy failures.
 
-## Manual checks before merge
+## Outstanding manual checks before pilot acceptance
 1. Open a blank assessment; trigger profile validation, then complete it.
 2. Trigger blank-answer and Not applicable explanation errors.
 3. Navigate backwards and forwards; verify notes remain.
@@ -43,4 +43,4 @@ Draft questions may mislead unless clearly labelled. Refresh clears work. Self-r
 8. Test a narrow viewport, keyboard focus and clear/cancel behaviour.
 
 ## Current evidence
-TypeScript checking and production build pass. All 11 tests pass, including the complete fictional flow, input validation, Not applicable explanations, answer regeneration, preserved follow-up edits, print invocation and cancelled clearing. A dependency lockfile is included. Visual/mobile/print browser checks and independent model review remain pending; the browser binary was unavailable and its download was blocked. Vercel deployment awaits account connection.
+TypeScript checking and production build pass. All 11 tests pass, including the complete fictional flow, input validation, Not applicable explanations, answer regeneration, preserved follow-up edits, print invocation and cancelled clearing. A dependency lockfile is included. Visual/mobile/print browser checks and independent model review remain pending; the browser binary was unavailable and its download was blocked. Vercel was subsequently connected and a prototype preview verified READY; exact release verification remains P1-12. The checklist above remains evidence to collect despite the user-directed merge.
