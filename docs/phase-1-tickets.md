@@ -173,16 +173,16 @@ The P1-02 prerequisite is the officer-approved P1-01 artifact, not a claim that 
 
 ## P1-08 — Verify and fix keyboard and narrow-screen use
 
-**Baseline:** Styles exist; actual-browser checks pending.  
+**Baseline:** Completed; actual Chromium checks and independent review are recorded in docs/ticket-08-implementation.md.
 **Dependencies:** P1-06, P1-07.  
 **Outcome:** The approved flow is usable on a laptop, narrow screen and keyboard.
 
 ### Acceptance criteria
 
-- [ ] Check a real desktop browser and a 390px viewport; no horizontal overflow or inaccessible controls.
-- [ ] Complete the flow with the keyboard; verify labels, focus movement, inline errors/error summary, radio navigation and follow-up acknowledgement. Verify the session-only warning appears before starting and near the form.
-- [ ] Retain text labels alongside colours and fictional-example markers.
-- [ ] Fix only demonstrated usability defects; record browser and viewport evidence.
+- [x] Check a real desktop browser and a 390px viewport; no horizontal overflow or inaccessible controls.
+- [x] Complete the flow with the keyboard; verify labels, focus movement, inline errors/error summary, radio navigation and follow-up acknowledgement. Verify the session-only warning appears before starting and near the form.
+- [x] Retain text labels alongside colours and fictional-example markers.
+- [x] Fix only demonstrated usability defects; record browser and viewport evidence.
 
 **Out of scope:** No visual redesign or global-state refactor solely for folder structure.  
 **Data touched:** UI controls and CSS; no new project fields.  
@@ -286,7 +286,7 @@ The P1-02 prerequisite is the officer-approved P1-01 artifact, not a claim that 
 
 ## First action
 
-P1-02 is complete; independent review and dispositions are confirmed in docs/ticket-02-review.md. P1-03 is also complete. P1-04 is also complete. P1-05 is also complete. P1-06 is also complete. P1-07 is also complete. Next, verify keyboard and narrow-screen use under P1-08. Stakeholder validation remains separate from software implementation; real-evidence release and officer acceptance gates remain open.
+P1-02 is complete; independent review and dispositions are confirmed in docs/ticket-02-review.md. P1-03 is also complete. P1-04 is also complete. P1-05 is also complete. P1-06 is also complete. P1-07 is also complete. P1-08 is also complete; actual-browser keyboard/layout evidence and independent review are recorded in docs/ticket-08-implementation.md. Next, verify the printable summary under P1-09. Stakeholder validation remains separate from software implementation; real-evidence release and officer acceptance gates remain open.
 
 ## Phase 2 handoff
 
