@@ -122,10 +122,14 @@ stateDiagram-v2
     Results --> Start: Confirm clear
 ```
 
-On any profile, answer or evidence change after generation:
+On profile, answer or evidence edits after generation:
 - Preserve the current draft inputs.
-- Mark the previous result out of date.
-- Require regeneration before presenting a current printable summary.
+- Compare all recorded profile fields, responses, notes, applicability reasons and the fictional marker with the previous successful snapshot. Mark the result stale while they differ; reverting edits to identical content restores current status.
+- Require regeneration before presenting a changed-input result as current.
+
+P1-07 catches validation/preparation/reconciliation exceptions without rendering or logging their details. A failed attempt leaves the draft, previous result, timestamp and follow-up edits untouched. Static feedback offers Retry generation, Edit assessment and, when available, View previous summary. A stale previous summary shows a banner and has app printing disabled; an unchanged previous summary remains usable. The data-diagnostic-status marker exposes incomplete/current/stale state for P1-09. This marker is not a claim that native stale/unfinished print safeguards have been browser-verified.
+
+Back from the profile to Start retains an active session and offers Resume assessment. Replacement confirmation includes active sessions, prior results and follow-ups; cancellation returns without changing any of them. Confirmed clearing resets all session state. A fresh component mount starts blank, without browser storage; actual browser refresh checks remain part of later browser verification.
 
 Editing proposed actions or parties does not rerun diagnostic rules. These edits belong to the follow-up discussion, not the evidence-based classification.
 
@@ -215,7 +219,7 @@ P1-04 implemented and independently reviewed hardening:
 
 Remaining hardening before a broader pilot:
 - P1-06 candidate: validateFollowUps applies action/party limits and blocks acknowledgement/app printing while any current proposal is invalid. A data-follow-up-validity marker and print-only correction notice suppress diagnostic content during native printing of invalid proposals; P1-09 still verifies actual browser output.
-- Catch unexpected generation failures and show a recoverable message without falsely claiming success.
+- P1-07 implemented: catch unexpected validation, result preparation and reconciliation failures; retain all previous work and show static retry/edit feedback without falsely claiming success.
 - Keep assessment content out of error logs.
 - Publish a generated snapshot and reconciled follow-ups together only after all preparation succeeds. On initial failure keep the draft and show retry/edit feedback. On regeneration failure preserve the draft, previous snapshot and action edits, marking the result stale only if inputs changed. Do not present partial findings as a successful result.
 

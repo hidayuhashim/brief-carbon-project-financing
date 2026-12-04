@@ -73,7 +73,7 @@ No assessment content is sent to an application server. Normal hosting requests 
 8. Print the summary or save it as PDF using the browser.
 9. Confirm before clearing the assessment or replacing entered work with the example.
 
-Navigating between views preserves answers. Refreshing or closing the page clears the assessment. Show this limitation near the form and before users begin.
+Navigating between views preserves answers. P1-07 provides Resume assessment after Back to the start screen and after cancelled replacement. Generation errors retain draft/result/action state and offer retry, editing or viewing the previous summary. A prior result remains current only when actual recorded inputs match its snapshot, including edits subsequently reverted. Refreshing or closing the page clears the assessment. Show this limitation near the form and before users begin.
 
 ## 5. Suggested source structure
 

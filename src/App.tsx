@@ -1,5 +1,5 @@
 import React, {useEffect, useRef, useState} from "react";
-import {blank, example, sections, questions, choices, validate, createDiagnosticResult, reconcile, validateFollowUps, acknowledgeFollowUp, type Assessment, type Finding, type FollowUp, type Profile, type DiagnosticResult, type AnswerRecord, type DeepReadonly} from "./domain";
+import {blank, example, sections, questions, choices, validate, createDiagnosticResult, reconcile, validateFollowUps, acknowledgeFollowUp, assessmentMatchesSnapshot, type Assessment, type Finding, type FollowUp, type Profile, type DiagnosticResult, type AnswerRecord, type DeepReadonly} from "./domain";
 import "./styles.css";
 import {assessorInstructions, responses} from "./config/questionnaire";
 import {projectTypes, developmentStages} from "./config/profile";
@@ -12,33 +12,44 @@ export default function App(){
  const [errors,setErrors]=useState<Record<string,string>>({});
  const [result,setResult]=useState<DiagnosticResult|null>(null);
  const [follow,setFollow]=useState<Record<string,FollowUp>>({});
- const [stale,setStale]=useState(false);
+ const [sessionStarted,setSessionStarted]=useState(false);
+ const [generationFailed,setGenerationFailed]=useState(false);
+ const stale=!!result&&!assessmentMatchesSnapshot(a,result.snapshot);
  const followErrors=validateFollowUps(follow);
  const invalidFollow=Object.keys(followErrors).length>0;
  const heading=useRef<HTMLHeadingElement>(null);
  const errorBox=useRef<HTMLDivElement>(null);
+ const generationErrorBox=useRef<HTMLDivElement>(null);
  useEffect(()=>{heading.current?.focus(); window.scrollTo({top:0});},[view,step]);
  useEffect(()=>{if(Object.keys(errors).length)errorBox.current?.focus();},[errors]);
- function change(next:Assessment){setA(next);setStale(true);setErrors({});}
+ useEffect(()=>{if(generationFailed&&view!=="start")generationErrorBox.current?.focus();},[generationFailed,view]);
+ function change(next:Assessment){setA(next);setGenerationFailed(false);setErrors({});}
  function profile(key:keyof Profile,value:string){change({...a,profile:{...a.profile,[key]:value}});}
  function answer(id:string,key:"value"|"note"|"reason",value:string){change({...a,answers:{...a.answers,[id]:{...a.answers[id],[key]:value}}});}
  function begin(demo:boolean){
-  if((view!=="start"||a.fictional||Object.values(a.profile).some(Boolean)||Object.values(a.answers).some(x=>x.value||x.note||x.reason))&&!window.confirm("Replace this assessment? Your current entries and proposed actions will be cleared."))return;
-  setA(demo?example():blank());setResult(null);setFollow({});setStale(false);setErrors({});setStep(0);setView("form");
+  if((sessionStarted||result!==null||Object.keys(follow).length>0)&&!window.confirm("Replace this assessment? Your current entries and proposed actions will be cleared."))return;
+  setA(demo?example():blank());setResult(null);setFollow({});setSessionStarted(true);setGenerationFailed(false);setErrors({});setStep(0);setView("form");
  }
  function clear(){
   if(!window.confirm("Clear this assessment and all proposed actions? This cannot be undone."))return;
-  setA(blank());setResult(null);setFollow({});setStale(false);setErrors({});setStep(0);setView("start");
+  setA(blank());setResult(null);setFollow({});setSessionStarted(false);setGenerationFailed(false);setErrors({});setStep(0);setView("start");
  }
  function next(){
   const e=validate(a,step);setErrors(e);if(!Object.keys(e).length)setStep(step+1);
  }
  function generate(){
-  const e=validate(a);setErrors(e);
-  if(Object.keys(e).length)return;
-  const nextResult=createDiagnosticResult(a,new Date().toISOString());
-  const nextFollow=reconcile(nextResult.findings,follow,result?.snapshot,nextResult.snapshot);
-  setFollow(nextFollow);setResult(nextResult);setStale(false);setView("results");
+  setGenerationFailed(false);
+  try{
+   const e=validate(a);setErrors(e);
+   if(Object.keys(e).length)return;
+   const nextResult=createDiagnosticResult(a,new Date().toISOString());
+   const nextFollow=reconcile(nextResult.findings,follow,result?.snapshot,nextResult.snapshot);
+   // Publish only after every preparation step has completed successfully.
+   setFollow(nextFollow);setResult(nextResult);setView("results");
+  }catch{
+   // Never render or log exception details: they may contain case evidence.
+   setErrors({});setGenerationFailed(true);
+  }
  }
  function errorLabel(key:string){
   const [questionId,part]=key.split(".");
@@ -73,11 +84,16 @@ export default function App(){
   </article>;
  }
  return <><header><div className="brand-mark" aria-hidden="true">C</div><div><strong>Carbon Financing Diagnostic</strong><span>Draft · For stakeholder validation</span></div><span className="prototype no-print">MVP PROTOTYPE</span></header>
- <main data-follow-up-validity={invalidFollow?"invalid":"valid"}>
+ <main data-diagnostic-status={!result?"incomplete":stale?"stale":"current"} data-follow-up-validity={invalidFollow?"invalid":"valid"}>
   {invalidFollow&&<p className="print-only invalid-follow-up-print-notice">No current printable diagnostic summary. Correct the proposed action or responsible party fields before printing.</p>}
   <div className="assessment-content">
   <div className="notice no-print"><strong>Session only.</strong> Your entries clear when this page is refreshed or closed. Use anonymised information.</div>
-  {view==="start"?<div className="welcome"><span className="pill">A practical tool for policy research</span><h1 ref={heading} tabIndex={-1}>Understand where carbon project financing stalls.</h1><p className="lead">Bring project evidence together, identify what needs clarification, and prepare a structured discussion with stakeholders.</p><div className="dimension-grid">{sections.map((s,i)=><div key={s}><span>0{i+1}</span><h3>{s}</h3></div>)}</div><div className="actions"><button className="primary" onClick={()=>begin(false)}>Start an assessment →</button><button onClick={()=>begin(true)}>Explore fictional example</button></div><p className="muted">Draft questions and rules for testing. This tool does not certify bankability or determine financing eligibility.</p></div>:<>
+  {generationFailed&&view!=="start"&&<div className="error-summary no-print" role="alert" ref={generationErrorBox} tabIndex={-1}>
+   <strong>We couldn’t generate a new summary.</strong>
+   <p>Your draft entries and proposed actions have been retained. {result?(stale?"The previous summary is out of date because your inputs have changed.":"The previous summary still matches your recorded inputs."):"No summary has been generated."}</p>
+   <div className="actions"><button onClick={generate}>Retry generation</button><button onClick={()=>{setGenerationFailed(false);setErrors({});setStep(0);setView("form");}}>Edit assessment</button>{result&&view!=="results"&&<button onClick={()=>setView("results")}>View previous summary</button>}</div>
+  </div>}
+  {view==="start"?<div className="welcome"><span className="pill">A practical tool for policy research</span><h1 ref={heading} tabIndex={-1}>Understand where carbon project financing stalls.</h1><p className="lead">Bring project evidence together, identify what needs clarification, and prepare a structured discussion with stakeholders.</p><div className="dimension-grid">{sections.map((s,i)=><div key={s}><span>0{i+1}</span><h3>{s}</h3></div>)}</div><div className="actions">{sessionStarted&&<button onClick={()=>setView("form")}>Resume assessment</button>}<button className="primary" onClick={()=>begin(false)}>Start an assessment →</button><button onClick={()=>begin(true)}>Explore fictional example</button></div><p className="muted">Draft questions and rules for testing. This tool does not certify bankability or determine financing eligibility.</p></div>:<>
    {view==="form"&&<nav className="progress no-print" aria-label="Assessment progress">{steps.map((s,i)=><span key={s} className={i===step?"active":i<step?"past":""} aria-current={i===step?"step":undefined}><b>{i<step?"✓":i+1}</b>{s}</span>)}</nav>}
    <div className="title-row"><div><div className="eyebrow">{view==="results"?"Assessment output":step===0?"Start with the context":step===5?"Check before generating":"Dimension "+step+" of 4"}</div><h1 ref={heading} tabIndex={-1}>{view==="results"?"Diagnostic summary":step===0?"Project profile":step===5?"Review your answers":sections[step-1]}</h1></div>{(view==="results"?result?.snapshot.fictional:a.fictional)&&<span className="pill">Fictional example</span>}</div>
    {Object.keys(errors).length>0&&<div role="alert" ref={errorBox} tabIndex={-1} className="error-summary"><strong>Please review the following:</strong><ul>{Object.entries(errors).map(([key,msg])=><li key={key}>{errorLabel(key)}: {msg}</li>)}</ul></div>}
@@ -97,6 +113,7 @@ export default function App(){
     {stale&&result&&<p className="muted no-print">Your inputs have changed. Regenerate the summary before printing.</p>}
    </>}
    {view==="results"&&result&&<>
+    {stale&&<div className="notice">Previous summary — out of date. Your inputs have changed. Retry generation or edit the assessment before printing.</div>}
     {invalidFollow&&<div className="notice no-print" role="alert">Correct the proposed action or responsible party fields below before acknowledging changes or printing. Your entries have been retained.</div>}
     <section className="card"><h2>{result.snapshot.profile.reference}</h2><p>{result.snapshot.profile.type==="Other"?result.snapshot.profile.other:result.snapshot.profile.type} · {result.snapshot.profile.location} · {result.snapshot.profile.stage}</p><p>{result.snapshot.profile.obstacle||"No financing obstacle recorded."}</p><small>Generated <time dateTime={result.generatedAt}>{new Date(result.generatedAt).toLocaleString()}</time> · Questionnaire {result.questionnaireVersion} · Rules {result.rulesVersion}</small></section>
     <div className="notice">This diagnostic organises reported financing gaps for discussion. Findings require stakeholder validation. Answers remain self-reported. A reported gap does not establish a cause or a need for government support.</div>
