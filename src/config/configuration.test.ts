@@ -51,8 +51,8 @@ describe("approved pilot configuration", () => {
         const template=specification.match(new RegExp(`- \\*\\*${response.label}:\\*\\* “([^”]+)”`))?.[1];
         expect(template).toBeTruthy();
         expect(finding?.explanation).toBe(template!.replace("{question}",q.prompt));
-        const follow=reconcile([finding!],{});
-        expect(follow[finding!.id]).toEqual({action:`${prefixes[response.label]} ${q.action}`,party:DEFAULT_RESPONSIBLE_PARTY});
+        const follow=reconcile([finding!],{},undefined,a);
+        expect(follow[finding!.id]).toEqual({action:`${prefixes[response.label]} ${q.action}`,party:DEFAULT_RESPONSIBLE_PARTY,needsReview:false});
         expect(follow[finding!.id].party).toBe("To be discussed");
       }
     }

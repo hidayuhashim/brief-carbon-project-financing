@@ -1,5 +1,5 @@
 import React, {useEffect, useRef, useState} from "react";
-import {blank, example, sections, questions, choices, validate, createDiagnosticResult, reconcile, type Assessment, type Finding, type FollowUp, type Profile, type DiagnosticResult, type AnswerRecord, type DeepReadonly} from "./domain";
+import {blank, example, sections, questions, choices, validate, createDiagnosticResult, reconcile, validateFollowUps, acknowledgeFollowUp, type Assessment, type Finding, type FollowUp, type Profile, type DiagnosticResult, type AnswerRecord, type DeepReadonly} from "./domain";
 import "./styles.css";
 import {assessorInstructions, responses} from "./config/questionnaire";
 import {projectTypes, developmentStages} from "./config/profile";
@@ -13,6 +13,8 @@ export default function App(){
  const [result,setResult]=useState<DiagnosticResult|null>(null);
  const [follow,setFollow]=useState<Record<string,FollowUp>>({});
  const [stale,setStale]=useState(false);
+ const followErrors=validateFollowUps(follow);
+ const invalidFollow=Object.keys(followErrors).length>0;
  const heading=useRef<HTMLHeadingElement>(null);
  const errorBox=useRef<HTMLDivElement>(null);
  useEffect(()=>{heading.current?.focus(); window.scrollTo({top:0});},[view,step]);
@@ -35,7 +37,7 @@ export default function App(){
   const e=validate(a);setErrors(e);
   if(Object.keys(e).length)return;
   const nextResult=createDiagnosticResult(a,new Date().toISOString());
-  const nextFollow=reconcile(nextResult.findings,follow);
+  const nextFollow=reconcile(nextResult.findings,follow,result?.snapshot,nextResult.snapshot);
   setFollow(nextFollow);setResult(nextResult);setStale(false);setView("results");
  }
  function errorLabel(key:string){
@@ -58,18 +60,22 @@ export default function App(){
   return <div className="answer-record">{entries.map(({question:q,answer,ruleId:appliedRule})=><section key={q.id}><h4>{q.prompt}</h4><p><strong>{answer.value}</strong>{records&&answer.value==="Yes"&&" — Self-reported; not independently verified."}</p><p>{answer.note||"No supporting evidence recorded."}</p>{answer.value==="Not applicable"&&<p>Applicability explanation: {answer.reason}</p>}{appliedRule&&<small>Question: {q.id} · Rule: {appliedRule}</small>}{view==="form"&&<button className="link" onClick={()=>{setErrors({});setStep(q.section+1);}}>Edit answer</button>}</section>)}</div>;
  }
  function finding(f:Finding){
-  const entry=follow[f.id]??{action:f.suggestedAction,party:f.defaultResponsibleParty};
+  const entry=follow[f.id]??{action:f.suggestedAction,party:f.defaultResponsibleParty,needsReview:false};
   return <article key={f.id} className={"finding "+(f.answer.value==="Unknown"?"info":"amber")}>
    <div className="eyebrow">{f.kind}</div><h4>{f.question.prompt}</h4><p>{f.explanation}</p>
    <p><strong>Recorded answer:</strong> {f.answer.value}</p><p><strong>Evidence:</strong> {f.answer.note||"No supporting evidence recorded."}</p>
    <small>Question: {f.question.id} · Rule: {f.ruleId}</small>
-   <div className="field no-print"><label htmlFor={f.id+"-action"}>Proposed next action — for review</label><textarea id={f.id+"-action"} value={entry.action} onChange={e=>setFollow({...follow,[f.id]:{...entry,action:e.target.value}})}/></div>
-   <div className="field no-print"><label htmlFor={f.id+"-party"}>Proposed responsible party</label><input id={f.id+"-party"} value={entry.party} onChange={e=>setFollow({...follow,[f.id]:{...entry,party:e.target.value}})}/></div>
+   <p className="follow-up-review-status" role="status"><strong>Review status:</strong> {entry.needsReview?"Review after evidence change":"No outstanding evidence-change review"}</p>
+   {entry.needsReview&&<button className="no-print" disabled={invalidFollow} onClick={()=>setFollow(current=>acknowledgeFollowUp(f.id,current))}>Reviewed against current evidence</button>}
+   <div className="field no-print"><label htmlFor={f.id+"-action"}>Proposed next action — for review</label><textarea id={f.id+"-action"} aria-invalid={!!followErrors[f.id+".action"]} aria-describedby={f.id+"-action-limit"+(followErrors[f.id+".action"]?" "+f.id+"-action-error":"")} value={entry.action} onChange={e=>setFollow({...follow,[f.id]:{...entry,action:e.target.value}})}/><small id={f.id+"-action-limit"}>{entry.action.length.toLocaleString("en-US")} / {fieldLimits.action.toLocaleString("en-US")} characters</small>{followErrors[f.id+".action"]&&<small className="error" id={f.id+"-action-error"}>{followErrors[f.id+".action"]}</small>}</div>
+   <div className="field no-print"><label htmlFor={f.id+"-party"}>Proposed responsible party</label><input id={f.id+"-party"} aria-invalid={!!followErrors[f.id+".party"]} aria-describedby={f.id+"-party-limit"+(followErrors[f.id+".party"]?" "+f.id+"-party-error":"")} value={entry.party} onChange={e=>setFollow({...follow,[f.id]:{...entry,party:e.target.value}})}/><small id={f.id+"-party-limit"}>{entry.party.length.toLocaleString("en-US")} / {fieldLimits.party.toLocaleString("en-US")} characters</small>{followErrors[f.id+".party"]&&<small className="error" id={f.id+"-party-error"}>{followErrors[f.id+".party"]}</small>}</div>
    <div className="print-only"><p><strong>Proposed next action:</strong> {entry.action}</p><p><strong>Proposed responsible party:</strong> {entry.party}</p></div>
   </article>;
  }
  return <><header><div className="brand-mark" aria-hidden="true">C</div><div><strong>Carbon Financing Diagnostic</strong><span>Draft · For stakeholder validation</span></div><span className="prototype no-print">MVP PROTOTYPE</span></header>
- <main>
+ <main data-follow-up-validity={invalidFollow?"invalid":"valid"}>
+  {invalidFollow&&<p className="print-only invalid-follow-up-print-notice">No current printable diagnostic summary. Correct the proposed action or responsible party fields before printing.</p>}
+  <div className="assessment-content">
   <div className="notice no-print"><strong>Session only.</strong> Your entries clear when this page is refreshed or closed. Use anonymised information.</div>
   {view==="start"?<div className="welcome"><span className="pill">A practical tool for policy research</span><h1 ref={heading} tabIndex={-1}>Understand where carbon project financing stalls.</h1><p className="lead">Bring project evidence together, identify what needs clarification, and prepare a structured discussion with stakeholders.</p><div className="dimension-grid">{sections.map((s,i)=><div key={s}><span>0{i+1}</span><h3>{s}</h3></div>)}</div><div className="actions"><button className="primary" onClick={()=>begin(false)}>Start an assessment →</button><button onClick={()=>begin(true)}>Explore fictional example</button></div><p className="muted">Draft questions and rules for testing. This tool does not certify bankability or determine financing eligibility.</p></div>:<>
    {view==="form"&&<nav className="progress no-print" aria-label="Assessment progress">{steps.map((s,i)=><span key={s} className={i===step?"active":i<step?"past":""} aria-current={i===step?"step":undefined}><b>{i<step?"✓":i+1}</b>{s}</span>)}</nav>}
@@ -91,6 +97,7 @@ export default function App(){
     {stale&&result&&<p className="muted no-print">Your inputs have changed. Regenerate the summary before printing.</p>}
    </>}
    {view==="results"&&result&&<>
+    {invalidFollow&&<div className="notice no-print" role="alert">Correct the proposed action or responsible party fields below before acknowledging changes or printing. Your entries have been retained.</div>}
     <section className="card"><h2>{result.snapshot.profile.reference}</h2><p>{result.snapshot.profile.type==="Other"?result.snapshot.profile.other:result.snapshot.profile.type} · {result.snapshot.profile.location} · {result.snapshot.profile.stage}</p><p>{result.snapshot.profile.obstacle||"No financing obstacle recorded."}</p><small>Generated <time dateTime={result.generatedAt}>{new Date(result.generatedAt).toLocaleString()}</time> · Questionnaire {result.questionnaireVersion} · Rules {result.rulesVersion}</small></section>
     <div className="notice">This diagnostic organises reported financing gaps for discussion. Findings require stakeholder validation. Answers remain self-reported. A reported gap does not establish a cause or a need for government support.</div>
     <h2>Potential gaps and incomplete elements</h2>
@@ -98,10 +105,11 @@ export default function App(){
     {result.sections.map((s,i)=>{const fs=result.findings.filter(f=>f.question.section===i&&f.category!=="missing-information");return fs.length?<section key={s}><h3>{s}</h3>{fs.map(finding)}</section>:null;})}
     <h2>Missing information</h2>{result.findings.some(f=>f.category==="missing-information")?result.findings.filter(f=>f.category==="missing-information").map(finding):<p className="card">No Unknown answers were recorded. Answers remain self-reported.</p>}
     <section className="card"><h2>Complete answer record</h2>{record(result.snapshot,result.answerRecords)}</section>
-    <div className="bottom-bar no-print"><button onClick={()=>{setErrors({});setStep(5);setView("form");}}>← Edit answers</button><button className="primary" disabled={stale} onClick={()=>window.print()}>Print / Save PDF</button></div>
+    <div className="bottom-bar no-print"><button onClick={()=>{setErrors({});setStep(5);setView("form");}}>← Edit answers</button><button className="primary" disabled={stale||invalidFollow} onClick={()=>{if(!stale&&!invalidFollow)window.print();}}>Print / Save PDF</button></div>
    </>}
    <div className="utility no-print"><button className="link" onClick={()=>begin(true)}>Load fictional example</button><button className="link danger" onClick={clear}>Clear assessment</button></div>
   </>}
   <footer>Prototype for capstone research · Draft questions and suggested actions<br/>Enabling Carbon Project Financing to Support Malaysia’s Carbon Market Development.</footer>
+  </div>
  </main></>;
 }

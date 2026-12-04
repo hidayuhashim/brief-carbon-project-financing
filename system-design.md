@@ -167,7 +167,7 @@ Current evidence is one optional text note. If interviews show that structured t
 
 `evaluate(validAssessment)` returns findings without changing inputs or making network requests. Validation failure prevents a result.
 
-`reconcile(findings, previousFollowUps, previousSnapshot, nextSnapshot)` (or an equivalent pure helper) returns current follow-ups, removing obsolete identities and marking retained edits for review when context changes. This is a target contract, not the current two-argument implementation.
+`reconcile(findings, previousFollowUps, previousSnapshot, nextSnapshot)` (or an equivalent pure helper) returns current follow-ups, removing obsolete identities and marking retained edits for review when context changes. The P1-06 candidate implements this four-argument contract, accepting undefined for the previous snapshot only when none exists.
 
 ### Interpretation rules
 
@@ -214,7 +214,7 @@ P1-04 implemented and independently reviewed hardening:
 - Over-limit entries remain editable and untruncated; associated field errors and counts identify the required correction. Hidden conditional values are retained and validated only when active.
 
 Remaining hardening before a broader pilot:
-- Apply action/party limits to editable follow-ups under P1-06 and block app printing when follow-ups are invalid. P1-09 must prevent a browser shortcut from printing an apparently valid summary in this state.
+- P1-06 candidate: validateFollowUps applies action/party limits and blocks acknowledgement/app printing while any current proposal is invalid. A data-follow-up-validity marker and print-only correction notice suppress diagnostic content during native printing of invalid proposals; P1-09 still verifies actual browser output.
 - Catch unexpected generation failures and show a recoverable message without falsely claiming success.
 - Keep assessment content out of error logs.
 - Publish a generated snapshot and reconciled follow-ups together only after all preparation succeeds. On initial failure keep the draft and show retry/edit feedback. On regeneration failure preserve the draft, previous snapshot and action edits, marking the result stale only if inputs changed. Do not present partial findings as a successful result.
@@ -223,11 +223,11 @@ There is no server validation because there is no server processing. Browser val
 
 ## 10. Follow-up and evidence integrity
 
-Current behaviour retains an edited action when its finding ID remains unchanged and removes it when the answer changes category or the finding disappears.
+P1-06 candidate behaviour retains edited action/party text when the finding ID remains unchanged, removes resolved/reclassified entries and uses fresh unflagged defaults for new findings. It compares against the previous successful generation snapshot; if a retained entry has no previous snapshot it is conservatively flagged.
 
-Target under P1-06: for the same finding identity, preserve the action and party. Compare the question’s note and applicability reason, all profile fields and the fictional marker against the previous successful result snapshot; a change marks the retained action “Review after evidence change”. Any profile/fictional change marks all retained actions. New or reclassified findings use fresh suggestions.
+Implemented in the P1-06 candidate: for the same finding identity, preserve the action and party. Compare the question’s note and applicability reason, all profile fields and the fictional marker against the previous successful result snapshot; a change marks the retained action “Review after evidence change”. Any profile/fictional change marks all retained actions. New or reclassified findings use fresh suggestions.
 
-Store a `needsReview` flag per follow-up. Repeated regeneration without further edits must retain an unacknowledged flag. A “Reviewed against current evidence” control explicitly clears it; editing text alone does not. A subsequent context change sets it again. Unresolved flags do not block printing, but must appear with their actions in the output. Validate edited action and party limits before acknowledging or printing; retain invalid text and provide field errors. P1-09 prints a correction notice rather than a completed summary if follow-ups exceed approved limits.
+The candidate stores a `needsReview` flag per follow-up. Repeated regeneration without further edits must retain an unacknowledged flag. A “Reviewed against current evidence” control explicitly clears it; editing text alone does not. A subsequent context change sets it again. Unresolved flags do not block printing, but must appear with their actions in the output. Validate edited action and party limits before acknowledging or printing; retain invalid text and provide field errors. The P1-06 candidate provides a native-print correction notice and hides assessment content for invalid follow-ups. P1-09 verifies the actual browser output and the additional unfinished/stale states.
 
 Proposed actions and parties are suggestions for discussion. An editable party name does not assign institutional responsibility or send a referral.
 
@@ -314,7 +314,7 @@ The MVP supplies a consistent case summary to support these steps. It does not r
 | Storage approach | Agreed: session-only in Phase 1; file save/reopen in Phase 2 after Phase 1 completion |
 | Questionnaire status | 14-question pilot wording/limits officer-approved; independent design review recorded in docs/ticket-02-review.md; stakeholder validation remains pending |
 | Structured evidence fields needed? | Test the current note field before expanding |
-| Retain actions after evidence changes? | Defined in section 10; P1-06 implements review flags and acknowledgement |
+| Retain actions after evidence changes? | P1-06 candidate implements section 10 review flags, acknowledgement and limits; independent review recorded in docs/ticket-06-implementation.md |
 | Record confirmed barriers or intervention types? | Keep in officer-led analysis unless scope is explicitly expanded |
 | Release audience | Confirm intended reviewers and stakeholder access |
 | Production readiness | Independent review and real-browser checks remain open |
