@@ -168,7 +168,8 @@ interface Finding {
   questionId: string;
   ruleId: string;
   dimension: Dimension;
-  kind: FindingKind;
+  category: FindingKind;
+  kind: string; // presentation label captured at generation
   explanation: string;
   suggestedAction: string;
 }
@@ -184,10 +185,14 @@ interface DiagnosticResult {
   generatedAt: string;
   questionnaireVersion: string;
   rulesVersion: string;
-  inputSnapshot: Assessment;
+  snapshot: Assessment;
+  answerRecords: Array<{ question: QuestionDefinition; answer: Answer; ruleId: string; responseCode: string }>;
   findings: Finding[];
+  sections: string[];
 }
 ```
+
+P1-05 implements a deeply read-only/frozen generated result in `src/domain.ts`; that source defines the exact runtime field names. Captured question/answer records and rule/action defaults prevent later draft or configuration edits from changing old output. The model above is illustrative; FollowUp.needsReview remains P1-06 work.
 
 Keep follow-up edits separately from generated findings. Stable finding IDs should derive from question ID and finding kind. On regeneration, retain edits only for findings that still exist with that same identity. Remove stale edits for resolved or reclassified findings. For a retained finding, compare its evidence note/applicability reason and all project-profile fields with the previous successful generation snapshot. Any such context change sets `needsReview`; a fictional-marker change also does so. Preserve that flag across repeated regeneration until the user explicitly acknowledges reviewing the action. New findings start unflagged. P1-06 implements this behaviour; see system design section 10.
 

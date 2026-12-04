@@ -1,18 +1,16 @@
 import React, {useEffect, useRef, useState} from "react";
-import {blank, example, sections, questions, choices, validate, evaluate, reconcile, type Assessment, type Finding, type FollowUp, type Profile} from "./domain";
+import {blank, example, sections, questions, choices, validate, createDiagnosticResult, reconcile, type Assessment, type Finding, type FollowUp, type Profile, type DiagnosticResult, type AnswerRecord, type DeepReadonly} from "./domain";
 import "./styles.css";
-import {QUESTIONNAIRE_VERSION, assessorInstructions, responses} from "./config/questionnaire";
+import {assessorInstructions, responses} from "./config/questionnaire";
 import {projectTypes, developmentStages} from "./config/profile";
 import {fieldLimits, profileLabels} from "./config/validation";
-import {RULES_VERSION, ruleId, suggestedAction, DEFAULT_RESPONSIBLE_PARTY} from "./config/rules";
-type Result={snapshot:Assessment;findings:Finding[];date:string};
 const steps=["Profile","Readiness","Revenue","Risk","Financing","Review"];
 export default function App(){
  const [a,setA]=useState<Assessment>(blank);
  const [view,setView]=useState<"start"|"form"|"results">("start");
  const [step,setStep]=useState(0);
  const [errors,setErrors]=useState<Record<string,string>>({});
- const [result,setResult]=useState<Result|null>(null);
+ const [result,setResult]=useState<DiagnosticResult|null>(null);
  const [follow,setFollow]=useState<Record<string,FollowUp>>({});
  const [stale,setStale]=useState(false);
  const heading=useRef<HTMLHeadingElement>(null);
@@ -36,8 +34,9 @@ export default function App(){
  function generate(){
   const e=validate(a);setErrors(e);
   if(Object.keys(e).length)return;
-  const snapshot=structuredClone(a), findings=evaluate(snapshot);
-  setFollow(old=>reconcile(findings,old));setResult({snapshot,findings,date:new Date().toLocaleString()});setStale(false);setView("results");
+  const nextResult=createDiagnosticResult(a,new Date().toISOString());
+  const nextFollow=reconcile(nextResult.findings,follow);
+  setFollow(nextFollow);setResult(nextResult);setStale(false);setView("results");
  }
  function errorLabel(key:string){
   const [questionId,part]=key.split(".");
@@ -54,15 +53,16 @@ export default function App(){
    {limit&&<small id={id+"-limit"}>{a.profile[key].length.toLocaleString("en-US")} / {limit.toLocaleString("en-US")} characters</small>}
    {errors[key]&&<small id={id+"-error"} className="error">{errors[key]}</small>}</div>;
  }
- function record(data:Assessment){
-  return <div className="answer-record">{questions.map(q=><section key={q.id}><h4>{q.prompt}</h4><p><strong>{data.answers[q.id].value}</strong></p><p>{data.answers[q.id].note||"No supporting evidence recorded."}</p>{data.answers[q.id].value==="Not applicable"&&<p>Applicability explanation: {data.answers[q.id].reason}</p>}{view==="form"&&<button className="link" onClick={()=>{setErrors({});setStep(q.section+1);}}>Edit answer</button>}</section>)}</div>;
+ function record(data:DeepReadonly<Assessment>,records?:readonly AnswerRecord[]){
+  const entries=records??questions.map(q=>({question:q,answer:data.answers[q.id],ruleId:undefined}));
+  return <div className="answer-record">{entries.map(({question:q,answer,ruleId:appliedRule})=><section key={q.id}><h4>{q.prompt}</h4><p><strong>{answer.value}</strong>{records&&answer.value==="Yes"&&" — Self-reported; not independently verified."}</p><p>{answer.note||"No supporting evidence recorded."}</p>{answer.value==="Not applicable"&&<p>Applicability explanation: {answer.reason}</p>}{appliedRule&&<small>Question: {q.id} · Rule: {appliedRule}</small>}{view==="form"&&<button className="link" onClick={()=>{setErrors({});setStep(q.section+1);}}>Edit answer</button>}</section>)}</div>;
  }
  function finding(f:Finding){
-  const entry=follow[f.id]??{action:suggestedAction(f.question, f.answer.value),party:DEFAULT_RESPONSIBLE_PARTY};
+  const entry=follow[f.id]??{action:f.suggestedAction,party:f.defaultResponsibleParty};
   return <article key={f.id} className={"finding "+(f.answer.value==="Unknown"?"info":"amber")}>
    <div className="eyebrow">{f.kind}</div><h4>{f.question.prompt}</h4><p>{f.explanation}</p>
    <p><strong>Recorded answer:</strong> {f.answer.value}</p><p><strong>Evidence:</strong> {f.answer.note||"No supporting evidence recorded."}</p>
-   <small>Question: {f.question.id} · Rule: {ruleId(f.question.id, f.answer.value)}</small>
+   <small>Question: {f.question.id} · Rule: {f.ruleId}</small>
    <div className="field no-print"><label htmlFor={f.id+"-action"}>Proposed next action — for review</label><textarea id={f.id+"-action"} value={entry.action} onChange={e=>setFollow({...follow,[f.id]:{...entry,action:e.target.value}})}/></div>
    <div className="field no-print"><label htmlFor={f.id+"-party"}>Proposed responsible party</label><input id={f.id+"-party"} value={entry.party} onChange={e=>setFollow({...follow,[f.id]:{...entry,party:e.target.value}})}/></div>
    <div className="print-only"><p><strong>Proposed next action:</strong> {entry.action}</p><p><strong>Proposed responsible party:</strong> {entry.party}</p></div>
@@ -91,13 +91,13 @@ export default function App(){
     {stale&&result&&<p className="muted no-print">Your inputs have changed. Regenerate the summary before printing.</p>}
    </>}
    {view==="results"&&result&&<>
-    <section className="card"><h2>{result.snapshot.profile.reference}</h2><p>{result.snapshot.profile.type==="Other"?result.snapshot.profile.other:result.snapshot.profile.type} · {result.snapshot.profile.location} · {result.snapshot.profile.stage}</p><p>{result.snapshot.profile.obstacle||"No financing obstacle recorded."}</p><small>Generated {result.date} · Questionnaire {QUESTIONNAIRE_VERSION} · Rules {RULES_VERSION}</small></section>
-    <div className="notice">This diagnostic organises reported financing gaps for discussion. Findings require stakeholder validation. A reported gap does not establish a cause or a need for government support.</div>
+    <section className="card"><h2>{result.snapshot.profile.reference}</h2><p>{result.snapshot.profile.type==="Other"?result.snapshot.profile.other:result.snapshot.profile.type} · {result.snapshot.profile.location} · {result.snapshot.profile.stage}</p><p>{result.snapshot.profile.obstacle||"No financing obstacle recorded."}</p><small>Generated <time dateTime={result.generatedAt}>{new Date(result.generatedAt).toLocaleString()}</time> · Questionnaire {result.questionnaireVersion} · Rules {result.rulesVersion}</small></section>
+    <div className="notice">This diagnostic organises reported financing gaps for discussion. Findings require stakeholder validation. Answers remain self-reported. A reported gap does not establish a cause or a need for government support.</div>
     <h2>Potential gaps and incomplete elements</h2>
-    {result.findings.every(f=>f.answer.value==="Unknown")&&<p className="card">No potential gaps or incomplete elements were identified from the recorded answers. This does not establish investment readiness. Review missing information below.</p>}
-    {sections.map((s,i)=>{const fs=result.findings.filter(f=>f.question.section===i&&f.answer.value!=="Unknown");return fs.length?<section key={s}><h3>{s}</h3>{fs.map(finding)}</section>:null;})}
-    <h2>Missing information</h2>{result.findings.some(f=>f.answer.value==="Unknown")?result.findings.filter(f=>f.answer.value==="Unknown").map(finding):<p className="card">No Unknown answers were recorded. Answers remain self-reported.</p>}
-    <section className="card"><h2>Complete answer record</h2>{record(result.snapshot)}</section>
+    {result.findings.every(f=>f.category==="missing-information")&&<p className="card">No potential gaps or incomplete elements were identified from the recorded answers. This does not establish investment readiness. Review missing information below.</p>}
+    {result.sections.map((s,i)=>{const fs=result.findings.filter(f=>f.question.section===i&&f.category!=="missing-information");return fs.length?<section key={s}><h3>{s}</h3>{fs.map(finding)}</section>:null;})}
+    <h2>Missing information</h2>{result.findings.some(f=>f.category==="missing-information")?result.findings.filter(f=>f.category==="missing-information").map(finding):<p className="card">No Unknown answers were recorded. Answers remain self-reported.</p>}
+    <section className="card"><h2>Complete answer record</h2>{record(result.snapshot,result.answerRecords)}</section>
     <div className="bottom-bar no-print"><button onClick={()=>{setErrors({});setStep(5);setView("form");}}>← Edit answers</button><button className="primary" disabled={stale} onClick={()=>window.print()}>Print / Save PDF</button></div>
    </>}
    <div className="utility no-print"><button className="link" onClick={()=>begin(true)}>Load fictional example</button><button className="link danger" onClick={clear}>Clear assessment</button></div>

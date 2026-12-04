@@ -8,6 +8,12 @@ export const kinds = {
   Unknown: "Missing information",
 } as const;
 export type FindingResponse = keyof typeof kinds;
+export const findingCategories = {
+  Partly: "incomplete-element",
+  No: "potential-gap",
+  Unknown: "missing-information",
+} as const;
+export type FindingKind = typeof findingCategories[FindingResponse];
 export const explanationTemplates = {
   Partly: "An incomplete element is reported for: {question}. Clarify what remains unresolved and whether it affects financing.",
   No: "A potential gap is reported for: {question}. Validate the reported absence, whether it delays financing, and the underlying cause.",

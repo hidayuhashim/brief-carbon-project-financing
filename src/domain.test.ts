@@ -25,12 +25,12 @@ describe("diagnostic safeguards",()=>{
  });
  it("preserves actions only for unchanged finding identities",()=>{
   const a=example(), fs=evaluate(a), old=reconcile(fs,{});
-  old["PR-01:Partly"]={action:"Custom action",party:"Interview participant"};
-  expect(reconcile(fs,old)["PR-01:Partly"].action).toBe("Custom action");
+  old["PR-01:incomplete-element"]={action:"Custom action",party:"Interview participant"};
+  expect(reconcile(fs,old)["PR-01:incomplete-element"].action).toBe("Custom action");
   a.answers["PR-01"].value="Yes";
-  expect(reconcile(evaluate(a),old)).not.toHaveProperty("PR-01:Partly");
+  expect(reconcile(evaluate(a),old)).not.toHaveProperty("PR-01:incomplete-element");
   a.answers["PR-01"].value="No";
-  expect(reconcile(evaluate(a),old)["PR-01:No"].action).not.toBe("Custom action");
+  expect(reconcile(evaluate(a),old)["PR-01:potential-gap"].action).not.toBe("Custom action");
  });
  it("requires an Other project type explanation",()=>{
   const a=example();a.profile.type="Other";
