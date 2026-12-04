@@ -1,6 +1,6 @@
 # Phase 1 completion tickets
 
-Status: P1-01 specification and P1-02 independent design review complete on 4 December 2026; dispositions are in docs/ticket-02-review.md. P1-03 implementation and independent review complete; P1-04 and later work remain open. These are work items in this document, not GitHub Issues.
+Status: P1-01 specification and P1-02 independent design review complete on 4 December 2026; dispositions are in docs/ticket-02-review.md. P1-03 implementation and independent review complete; P1-04 implementation and independent review complete; P1-05 and later work remain open. These are work items in this document, not GitHub Issues.
 
 ## Count and scope
 
@@ -96,16 +96,16 @@ The P1-02 prerequisite is the officer-approved P1-01 artifact, not a claim that 
 
 ## P1-04 — Strengthen input validation
 
-**Baseline:** Basic validation exists.  
+**Baseline:** Complete on 4 December 2026: approved assessment-field limits and runtime option validation implemented; all 35 tests and strict TypeScript/production build passed; independent raw-diff review approved. See docs/ticket-04-implementation.md. Ready for merge; preview verification is separate.  
 **Dependencies:** P1-03.  
 **Outcome:** The officer receives clear feedback for invalid or incomplete inputs.
 
 ### Acceptance criteria
 
-- [ ] Reject unsupported response values and profile options, not only empty strings.
-- [ ] Apply P1-01 profile, evidence and applicability limits without silently truncating entries; test at and over each limit using JavaScript string length. P1-06 owns limits for editable actions/parties.
-- [ ] Keep Unknown valid, distinguish blank answers, and require a Not applicable explanation.
-- [ ] Display actionable field errors and retain user input after a failure; test allowed and rejected cases.
+- [x] Reject unsupported response values and profile options, not only empty strings.
+- [x] Apply P1-01 profile, evidence and applicability limits without silently truncating entries; test at and over each limit using JavaScript string length. P1-06 owns limits for editable actions/parties.
+- [x] Keep Unknown valid, distinguish blank answers, and require a Not applicable explanation.
+- [x] Display actionable field errors and retain user input after a failure; test allowed and rejected cases.
 
 **Out of scope:** No server validation, imports or storage.  
 **Data touched:** In-memory profile and answers.  
@@ -286,7 +286,7 @@ The P1-02 prerequisite is the officer-approved P1-01 artifact, not a claim that 
 
 ## First action
 
-P1-02 is complete; independent review and dispositions are confirmed in docs/ticket-02-review.md. P1-03 is also complete. Next, implement input-validation hardening under P1-04. Stakeholder validation remains separate from software implementation; real-evidence release and officer acceptance gates remain open.
+P1-02 is complete; independent review and dispositions are confirmed in docs/ticket-02-review.md. P1-03 is also complete. P1-04 is also complete. Next, make generated findings and result snapshots traceable under P1-05. Stakeholder validation remains separate from software implementation; real-evidence release and officer acceptance gates remain open.
 
 ## Phase 2 handoff
 

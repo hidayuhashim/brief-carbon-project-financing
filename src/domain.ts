@@ -1,5 +1,7 @@
-import {questions, type Choice, type Question} from "./config/questionnaire";
+import {questions, choices, type Choice, type Question} from "./config/questionnaire";
 import {kinds, findingExplanation, suggestedAction, DEFAULT_RESPONSIBLE_PARTY, type FindingResponse} from "./config/rules";
+import {projectTypes, developmentStages} from "./config/profile";
+import {fieldLimits, profileLabels} from "./config/validation";
 import {fictionalExample} from "./data/fictionalExample";
 export {sections, choices, questions, type Choice, type Question} from "./config/questionnaire";
 export {kinds} from "./config/rules";
@@ -13,14 +15,28 @@ export function blank(): Assessment {
 export const example = fictionalExample;
 export function validate(a: Assessment, step?: number): Record<string,string> {
  const errors: Record<string,string>={};
+ function text(key:string,value:unknown,label:string,limit:number,required=false) {
+  if(typeof value!=="string") errors[key]=`Enter text for ${label.toLowerCase()}.`;
+  else if(value.length>limit) errors[key]=`${label} must be ${limit.toLocaleString("en-US")} characters or fewer (currently ${value.length.toLocaleString("en-US")}). Shorten the text to continue; your entry has been retained.`;
+  else if(required && !value.trim()) errors[key]=`Enter ${label.toLowerCase()}.`;
+ }
  if (step===undefined || step===0) {
-  for (const key of ["reference","type","location","stage"] as const) if(!a.profile[key].trim()) errors[key]="Please complete this field.";
-  if(a.profile.type==="Other" && !a.profile.other.trim()) errors.other="Please describe the project type.";
+  text("reference",a.profile.reference,profileLabels.reference,fieldLimits.reference,true);
+  text("location",a.profile.location,profileLabels.location,fieldLimits.location,true);
+  text("obstacle",a.profile.obstacle,profileLabels.obstacle,fieldLimits.obstacle);
+  if(!(projectTypes as readonly unknown[]).includes(a.profile.type)) errors.type="Select a project type from the listed options.";
+  if(!(developmentStages as readonly unknown[]).includes(a.profile.stage)) errors.stage="Select a development stage from the listed options.";
+  // Retained hidden conditional text is not active evidence and must not block a different selection.
+  if(a.profile.type==="Other") text("other",a.profile.other,profileLabels.other,fieldLimits.other,true);
  }
  for (const q of questions.filter(q=>step===undefined || q.section===step-1)) {
   const answer=a.answers[q.id];
-  if(!answer?.value) errors[q.id]="Choose an answer. Select Unknown if information is unavailable.";
-  else if(answer.value==="Not applicable" && !answer.reason.trim()) errors[q.id]="Explain why this question does not apply.";
+  if(!answer || answer.value==="") errors[q.id]="Choose an answer. Select Unknown if information is unavailable.";
+  else if(!(choices as readonly unknown[]).includes(answer.value)) errors[q.id]="Choose Yes, Partly, No, Unknown or Not applicable from the listed answers.";
+  if(answer) {
+   text(q.id+".note",answer.note,"Evidence note",fieldLimits.note);
+   if(answer.value==="Not applicable") text(q.id+".reason",answer.reason,"Not applicable explanation",fieldLimits.reason,true);
+  }
  }
  return errors;
 }
