@@ -192,7 +192,7 @@ The P1-02 prerequisite is the officer-approved P1-01 artifact, not a claim that 
 
 ## P1-09 — Verify and fix the printable summary
 
-**Baseline:** Print styles exist; actual output pending.  
+**Baseline:** Implementation and actual Chromium PDF checks reviewed. Native print-preview observation remains open; see docs/ticket-09-implementation.md.
 **Dependencies:** P1-06, P1-08.  
 **Outcome:** The officer can print a complete readable summary.
 
@@ -286,7 +286,7 @@ The P1-02 prerequisite is the officer-approved P1-01 artifact, not a claim that 
 
 ## First action
 
-P1-02 is complete; independent review and dispositions are confirmed in docs/ticket-02-review.md. P1-03 is also complete. P1-04 is also complete. P1-05 is also complete. P1-06 is also complete. P1-07 is also complete. P1-08 is also complete; actual-browser keyboard/layout evidence and independent review are recorded in docs/ticket-08-implementation.md. Next, verify the printable summary under P1-09. Stakeholder validation remains separate from software implementation; real-evidence release and officer acceptance gates remain open.
+P1-02 is complete; independent review and dispositions are confirmed in docs/ticket-02-review.md. P1-03 is also complete. P1-04 is also complete. P1-05 is also complete. P1-06 is also complete. P1-07 is also complete. P1-08 is also complete; actual-browser keyboard/layout evidence and independent review are recorded in docs/ticket-08-implementation.md. P1-09 print guards and actual Chromium PDF checks are implemented and independently reviewed; the native print-preview observation remains open in docs/ticket-09-implementation.md. Stakeholder validation remains separate from software implementation; real-evidence release and officer acceptance gates remain open.
 
 ## Phase 2 handoff
 
