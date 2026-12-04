@@ -100,6 +100,15 @@ export function createDiagnosticResult(a:Assessment,generatedAt:string):Diagnost
  return deepFreeze({snapshot,answerRecords:records,findings,sections:[...sections],
   generatedAt:new Date(generatedAt).toISOString(),questionnaireVersion:QUESTIONNAIRE_VERSION,rulesVersion:RULES_VERSION});
 }
+// Match the actual recorded content, not whether an input event has occurred.
+export function assessmentMatchesSnapshot(current:DeepReadonly<Assessment>,snapshot:DeepReadonly<Assessment>):boolean {
+ return current.fictional===snapshot.fictional
+  && (Object.keys(profileLabels) as (keyof Profile)[]).every(key=>current.profile[key]===snapshot.profile[key])
+  && questions.every(q=>{
+   const a=current.answers[q.id],b=snapshot.answers[q.id];
+   return !!a && !!b && a.value===b.value && a.note===b.note && a.reason===b.reason;
+  });
+}
 export type FollowUp={action:string;party:string;needsReview:boolean};
 export function validateFollowUps(followUps:Readonly<Record<string,FollowUp>>):Record<string,string> {
  const errors:Record<string,string>={};

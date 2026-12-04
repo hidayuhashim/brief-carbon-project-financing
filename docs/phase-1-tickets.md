@@ -1,6 +1,6 @@
 # Phase 1 completion tickets
 
-Status: P1-01 specification and P1-02 independent design review complete on 4 December 2026; dispositions are in docs/ticket-02-review.md. P1-03 implementation and independent review complete; P1-04 implementation and independent review complete; P1-05 implementation and independent review complete; P1-06 implementation and independent review complete; P1-07 and later work remain open. These are work items in this document, not GitHub Issues.
+Status: P1-01 specification and P1-02 independent design review complete on 4 December 2026; dispositions are in docs/ticket-02-review.md. P1-03 implementation and independent review complete; P1-04 implementation and independent review complete; P1-05 implementation and independent review complete; P1-06 implementation and independent review complete; P1-07 implementation and independent review complete; P1-08 and later work remain open. These are work items in this document, not GitHub Issues.
 
 ## Count and scope
 
@@ -154,16 +154,16 @@ The P1-02 prerequisite is the officer-approved P1-01 artifact, not a claim that 
 
 ## P1-07 — Handle generation errors and protect session state
 
-**Baseline:** Normal journey exists; failure recovery pending.  
+**Baseline:** Complete on 4 December 2026: recoverable generation failures, content-based stale detection and protected session navigation implemented; 79 tests and strict TypeScript/production build passed; independent raw-diff review approved. See docs/ticket-07-implementation.md. Ready for merge; preview verification is separate.  
 **Dependencies:** P1-04, P1-05.  
 **Outcome:** A generation failure does not erase work or display a false success.
 
 ### Acceptance criteria
 
-- [ ] Catch unexpected generation failures with a helpful retry/edit message.
-- [ ] On initial or regeneration failure, retain draft inputs, prior successful result and all follow-up edits; show retry/edit actions and no success message. An unchanged prior result remains valid, but changed inputs mark it stale. Inject failures before evaluation and during result preparation to test atomic publication.
-- [ ] Verify clear and replacement require confirmation and cancellation preserves all work.
-- [ ] Verify navigation preserves answers and refresh starts a new session; never log case content.
+- [x] Catch unexpected generation failures with a helpful retry/edit message.
+- [x] On initial or regeneration failure, retain draft inputs, prior successful result and all follow-up edits; show retry/edit actions and no success message. An unchanged prior result remains valid, but changed inputs mark it stale. Inject failures before evaluation and during result preparation to test atomic publication.
+- [x] Verify clear and replacement require confirmation and cancellation preserves all work.
+- [x] Verify navigation preserves answers and refresh starts a new session; never log case content.
 
 **Out of scope:** No autosave or session restoration.  
 **Data touched:** In-memory draft, result and navigation state.  
@@ -286,7 +286,7 @@ The P1-02 prerequisite is the officer-approved P1-01 artifact, not a claim that 
 
 ## First action
 
-P1-02 is complete; independent review and dispositions are confirmed in docs/ticket-02-review.md. P1-03 is also complete. P1-04 is also complete. P1-05 is also complete. P1-06 is also complete. Next, handle generation errors and protect session state under P1-07. Stakeholder validation remains separate from software implementation; real-evidence release and officer acceptance gates remain open.
+P1-02 is complete; independent review and dispositions are confirmed in docs/ticket-02-review.md. P1-03 is also complete. P1-04 is also complete. P1-05 is also complete. P1-06 is also complete. P1-07 is also complete. Next, verify keyboard and narrow-screen use under P1-08. Stakeholder validation remains separate from software implementation; real-evidence release and officer acceptance gates remain open.
 
 ## Phase 2 handoff
 
