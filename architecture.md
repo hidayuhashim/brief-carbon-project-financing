@@ -195,7 +195,7 @@ Questionnaire and rule versions identify which draft produced a printed summary.
 
 ## 7. Question configuration and validation
 
-`questionnaire-spec.md` (`pilot-draft-2`) is the officer-approved pilot configuration: 14 questions (5 readiness, 3 revenue, 2 risk allocation, 4 financing structure). P1-03 implements it; the current prototype still uses 11 questions. Its exact wording, helper interpretations, evidence prompts, action prefixes, profile options, limits and response codes take precedence over the illustrative areas below:
+`questionnaire-spec.md` (`pilot-draft-2`) is the officer-approved pilot configuration: 14 questions (5 readiness, 3 revenue, 2 risk allocation, 4 financing structure). The P1-03 candidate implements it in shared configuration modules; the original prototype used 11 questions. Its exact wording, helper interpretations, evidence prompts, action prefixes, profile options, limits and response codes take precedence over the illustrative areas below:
 
 | Dimension | Areas to examine |
 | --- | --- |

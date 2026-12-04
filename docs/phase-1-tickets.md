@@ -1,6 +1,6 @@
 # Phase 1 completion tickets
 
-Status: P1-01 specification and P1-02 independent design review complete on 4 December 2026; dispositions are in docs/ticket-02-review.md. P1-03 and later work remain open. These are work items in this document, not GitHub Issues.
+Status: P1-01 specification and P1-02 independent design review complete on 4 December 2026; dispositions are in docs/ticket-02-review.md. P1-03 implementation and independent review complete; P1-04 and later work remain open. These are work items in this document, not GitHub Issues.
 
 ## Count and scope
 
@@ -77,16 +77,16 @@ The P1-02 prerequisite is the officer-approved P1-01 artifact, not a claim that 
 
 ## P1-03 — Implement the approved versioned question configuration
 
-**Baseline:** Existing draft questions; refinement needed.  
+**Baseline:** Complete on 4 December 2026: 14-question configuration implemented, all 16 tests and production build passed, independent ticket/raw-diff review approved. See docs/ticket-03-implementation.md. Deployment verification is separate.  
 **Dependencies:** P1-02.  
 **Outcome:** The form and diagnostic engine use the same approved pilot configuration.
 
 ### Acceptance criteria
 
-- [ ] Move all 14 approved questions, choices, assessor guidance and profile options into clearly named configuration modules; render each question’s evidence prompt and row-specific interpretation using the existing views. Preserve exact approved wording and prevent silent copying of legacy compound answers.
-- [ ] Centralise questionnaire and rule version constants (`pilot-draft-2`); wire UI/engine to the same configuration. P1-05 stores these constants in generated result snapshots.
-- [ ] Preserve question identities; document any semantic ID or version changes.
-- [ ] Update the fictional example with independent answers to split questions. Check 14 unique IDs, 5/3/2/4 dimension counts, answer-slot coverage, five response codes and parity with the approved matrix. Check exact explanation templates, response-specific action prefixes and “To be discussed” default party are available to the engine.
+- [x] Move all 14 approved questions, choices, assessor guidance and profile options into clearly named configuration modules; render each question’s evidence prompt and row-specific interpretation using the existing views. Preserve exact approved wording and prevent silent copying of legacy compound answers.
+- [x] Centralise questionnaire and rule version constants (`pilot-draft-2`); wire UI/engine to the same configuration. P1-05 stores these constants in generated result snapshots.
+- [x] Preserve question identities; document any semantic ID or version changes.
+- [x] Update the fictional example with independent answers to split questions. Check 14 unique IDs, 5/3/2/4 dimension counts, answer-slot coverage, five response codes and parity with the approved matrix. Check exact explanation templates, response-specific action prefixes and “To be discussed” default party are available to the engine.
 
 **Out of scope:** No new UI design, scoring, AI or persistence.  
 **Data touched:** Question definitions, rule references and fictional answers.  
@@ -286,7 +286,7 @@ The P1-02 prerequisite is the officer-approved P1-01 artifact, not a claim that 
 
 ## First action
 
-P1-02 is complete; independent review and dispositions are confirmed in docs/ticket-02-review.md. Next, implement the approved configuration under P1-03. Stakeholder validation remains separate from software implementation; real-evidence release and officer acceptance gates remain open.
+P1-02 is complete; independent review and dispositions are confirmed in docs/ticket-02-review.md. P1-03 is also complete. Next, implement input-validation hardening under P1-04. Stakeholder validation remains separate from software implementation; real-evidence release and officer acceptance gates remain open.
 
 ## Phase 2 handoff
 

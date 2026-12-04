@@ -2,7 +2,7 @@
 
 **Capstone:** Enabling Carbon Project Financing to Support Malaysia’s Carbon Market Development.  
 **Specification:** pilot-draft-2.  
-**Status:** Officer-approved for pilot implementation on 1 December 2026; independent specification review completed under P1-02 on 4 December 2026; stakeholder validation pending; not yet implemented.  
+**Status:** Officer-approved for pilot implementation on 1 December 2026; independent specification review completed under P1-02 on 4 December 2026; stakeholder validation pending; implemented and independently reviewed under P1-03; deployment verification is separate.  
 **Scope:** Phase 1 session-only MVP, consistent with the existing brief.  
 **Authority:** After receiving the drafted specification in PR #2, the user stated “Approved. Start build of ticket 1.” on 1 December 2026. This records officer approval of the pilot specification, including its wording, profile options and proposed limits. It does not constitute independent review or stakeholder validation.
 
@@ -12,7 +12,7 @@ The officer records what is known for one project and generates a transparent di
 
 The existing brief remains the scope authority. No new screens, accounts, storage, uploads, scoring, AI, financial modelling or institutional assignments are introduced. Every question has the same five responses and an optional evidence note. Not applicable requires an explanation.
 
-This document completes the specification work for Ticket 01. Officer agreement on the concrete wording and limits is recorded. Independent specification/design review was completed under Ticket 02 on 4 December 2026; see docs/ticket-02-review.md. Ticket 03 implements the reviewed configuration. The deployed prototype continues to use its existing 11 questions until then.
+This document completes the specification work for Ticket 01. Officer agreement on the concrete wording and limits is recorded. Independent specification/design review was completed under Ticket 02 on 4 December 2026; see docs/ticket-02-review.md. The P1-03 candidate implements the reviewed configuration. Deployment of this candidate must be verified separately; the earlier deployed prototype used 11 questions.
 
 ## 2. Instructions shown to the assessor
 
@@ -323,7 +323,7 @@ Review selected anonymised cases with the officer and seek developer/financier f
 | Profile options and numeric limits | Officer-approved for pilot implementation, 1 December 2026 |
 | Independent ticket/specification review | Completed under P1-02, 4 December 2026; separate gpt-6.2-astra reviewer; see docs/ticket-02-review.md |
 | Stakeholder validation | Pending |
-| Implementation/deployment of this specification | Not part of Ticket 01; current application unchanged |
+| Implementation/deployment of this specification | P1-03 implements the 14 questions; independent code review passed; deployment verification is separate |
 
 The specification deliverable is officer-approved and its independent review gate is complete under P1-02. Ticket 03 implements the reviewed configuration. Stakeholder validation remains pending. Do not ask the officer to reapprove unchanged wording or limits.
 
@@ -341,4 +341,4 @@ These are builder completeness checks, not an independent review or methodologic
 
 ## 14. Independent specification review — 4 December 2026
 
-A separate gpt-6.2-astra reviewer read this specification together with the original brief, architecture, system design and ticket plan, then checked the raw alignment diff and all R01–R08 dispositions. The reviewer approved P1-02 closure and the outstanding P1-01 specification review. No question wording, response mapping, profile option or numeric field limit changed. See docs/ticket-02-review.md. The section 13 pending-review statement describes the historical 1 December state, not the current status. Stakeholder validation and P1-03 application implementation remain pending.
+A separate gpt-6.2-astra reviewer read this specification together with the original brief, architecture, system design and ticket plan, then checked the raw alignment diff and all R01–R08 dispositions. The reviewer approved P1-02 closure and the outstanding P1-01 specification review. No question wording, response mapping, profile option or numeric field limit changed. See docs/ticket-02-review.md. The section 13 pending-review statement describes the historical 1 December state, not the current status. At the time of the P1-02 review, stakeholder validation and P1-03 implementation were pending. The P1-03 candidate now implements the approved configuration; stakeholder validation remains pending.

@@ -82,7 +82,7 @@ flowchart TD
 | Profile form | Project context and conditional Other field | App helper | Reusable ProfileForm component |
 | Questionnaire | Responses, evidence and applicability explanations | App section rendering | Reusable QuestionField component |
 | Validation | Required fields and explanations | `validate` in `src/domain.ts` | Keep pure; strengthen boundary checks |
-| Question configuration | IDs, dimensions, wording, help and suggested actions | `questions` in domain module | Separate versioned configuration |
+| Question configuration | IDs, dimensions, wording, help and suggested actions | P1-03: shared `src/config/questionnaire.ts`, `profile.ts` and `rules.ts` | Snapshot-version capture remains P1-05 |
 | Diagnostic engine | Map validated responses to findings | `evaluate` in domain module | Explicit rule IDs and typed finding categories |
 | Follow-up reconciliation | Retain edits for unchanged finding identities | `reconcile` in domain module | Reconfirm applicability when evidence changes |
 | Results | Snapshot, findings, missing information and answer record | App rendering | ResultsView and FindingCard |
@@ -147,7 +147,7 @@ These are in-memory objects, not database tables.
 
 ### Identity and versioning
 
-Current finding IDs use `questionId:answerValue`. The draft result displays `draft-1` versions and derives a readable rule reference.
+The P1-03 candidate uses the approved PR/RC/RA/FS question IDs and pilot-draft-2 constants; display rule references use the approved lowercase response codes. Existing finding IDs still use `questionId:answerValue`. P1-05 will adopt kind-based finding identity and persist versions in generated snapshots rather than relying on displayed constants.
 
 Approved target: use `pilot-draft-2` questionnaire and rule constants from questionnaire-spec.md. Finding identity is `{questionId}:{findingKind}`; rule identity is `pilot-draft-2/{questionId}/{responseCode}`. Display labels remain Yes/Partly/No/Unknown/Not applicable, mapped explicitly to the specified lowercase response codes. P1-03 centralises configuration; P1-05 captures versions in the immutable result snapshot. A rule or question meaning change must increment the relevant version. Do not reuse a question ID for a different diagnostic concept.
 
