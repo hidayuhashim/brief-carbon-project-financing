@@ -17,6 +17,7 @@ export default function App(){
  const stale=!!result&&!assessmentMatchesSnapshot(a,result.snapshot);
  const followErrors=validateFollowUps(follow);
  const invalidFollow=Object.keys(followErrors).length>0;
+ const printStatus=view!=="results"||!result||stale?"unavailable":invalidFollow?"invalid-follow-up":"ready";
  const heading=useRef<HTMLHeadingElement>(null);
  const errorBox=useRef<HTMLDivElement>(null);
  const generationErrorBox=useRef<HTMLDivElement>(null);
@@ -83,10 +84,10 @@ export default function App(){
    <div className="print-only"><p><strong>Proposed next action:</strong> {entry.action}</p><p><strong>Proposed responsible party:</strong> {entry.party}</p></div>
   </article>;
  }
- return <><header><div className="brand-mark" aria-hidden="true">C</div><div><strong>Carbon Financing Diagnostic</strong><span>Draft · For stakeholder validation</span></div><span className="prototype no-print">MVP PROTOTYPE</span></header>
+ return <><header className={printStatus!=="ready"?"no-print":undefined}><div className="brand-mark" aria-hidden="true">C</div><div><strong>Carbon Financing Diagnostic</strong><span>Draft · For stakeholder validation</span></div><span className="prototype no-print">MVP PROTOTYPE</span></header>
  <main data-diagnostic-status={!result?"incomplete":stale?"stale":"current"} data-follow-up-validity={invalidFollow?"invalid":"valid"}>
-  {invalidFollow&&<p className="print-only invalid-follow-up-print-notice">No current printable diagnostic summary. Correct the proposed action or responsible party fields before printing.</p>}
-  <div className="assessment-content">
+  {printStatus!=="ready"&&<p className={"print-only print-notice"+(printStatus==="invalid-follow-up"?" invalid-follow-up-print-notice":"")}>{printStatus==="invalid-follow-up"?"No current printable diagnostic summary. Correct the proposed action or responsible party fields before printing.":"No current diagnostic summary"}</p>}
+  <div className={"assessment-content"+(printStatus!=="ready"?" no-print":"")}>
   <div className="notice no-print"><strong>Session only.</strong> Your entries clear when this page is refreshed or closed. Use anonymised information.</div>
   {generationFailed&&view!=="start"&&<div className="error-summary no-print" role="alert" ref={generationErrorBox} tabIndex={-1}>
    <strong>We couldn’t generate a new summary.</strong>
@@ -122,7 +123,7 @@ export default function App(){
     {result.sections.map((s,i)=>{const fs=result.findings.filter(f=>f.question.section===i&&f.category!=="missing-information");return fs.length?<section key={s}><h3>{s}</h3>{fs.map(finding)}</section>:null;})}
     <h2>Missing information</h2>{result.findings.some(f=>f.category==="missing-information")?result.findings.filter(f=>f.category==="missing-information").map(finding):<p className="card">No Unknown answers were recorded. Answers remain self-reported.</p>}
     <section className="card"><h2>Complete answer record</h2>{record(result.snapshot,result.answerRecords)}</section>
-    <div className="bottom-bar no-print"><button onClick={()=>{setErrors({});setStep(5);setView("form");}}>← Edit answers</button><button className="primary" disabled={stale||invalidFollow} onClick={()=>{if(!stale&&!invalidFollow)window.print();}}>Print / Save PDF</button></div>
+    <div className="bottom-bar no-print"><button onClick={()=>{setErrors({});setStep(5);setView("form");}}>← Edit answers</button><button className="primary" disabled={printStatus!=="ready"} onClick={()=>{if(printStatus==="ready")window.print();}}>Print / Save PDF</button></div>
    </>}
    <div className="utility no-print"><button className="link" onClick={()=>begin(true)}>Load fictional example</button><button className="link danger" onClick={clear}>Clear assessment</button></div>
   </>}
